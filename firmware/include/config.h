@@ -6,6 +6,7 @@ constexpr uint8_t DISPLAY_ROTATION = 0;
 
 // Touch pads
 constexpr unsigned long HOLD_MS = 1000; 
+constexpr unsigned long STOP_MS     = 1200;    // "Stopped" feedback
 
 // How long reactions show (ms)
 constexpr unsigned long PET_MS      = 2000;

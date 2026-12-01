@@ -65,6 +65,15 @@ void showMessage(const char* text, unsigned long durationMs) {
 	lightsFor(Face::Love);
 }
 
+void stopEverything() {
+	if (mode == Mode::Idle) return;                 // nothing to stop, don't redraw
+	mode = Mode::Reaction;                          // loop() returns to idle when the timer ends
+	reactionEndsAt = millis() + STOP_MS;
+	drawFace(Face::Calm);
+	drawCaption("Stopped");
+	lightsOff();                                    // react() would colour the LEDs, Stop must not
+}
+
 void startBreathing() {
 	mode = Mode::Breathing;
 	breathStartedAt = millis();
@@ -140,7 +149,7 @@ void handleTouch(const TouchEvent& e) {
 	Serial.print(e.kind == TouchKind::Hold ? "Hold pad " : "Tap pad ");
 	Serial.println(e.pad);
 
-	if (e.pad == 4) { goIdle(); return; }      // Stop always wins
+	if (e.pad == 4) { stopEverything(); return; }   // Stop always wins
 	if (mode == Mode::Breathing) return;       // during breathing, ignore every other pad
 
 	bool calmMoment = (mode == Mode::Idle || mode == Mode::Reaction);
