@@ -6,6 +6,7 @@ constexpr uint8_t DISPLAY_ROTATION = 0;
 
 // Touch pads
 constexpr unsigned long HOLD_MS = 1000; 
+constexpr unsigned long STOP_MS     = 1200;    // "Stopped" feedback
 
 // How long reactions show (ms)
 constexpr unsigned long PET_MS      = 2000;
@@ -24,7 +25,7 @@ constexpr int COUNTDOWN_STEPS = 3;
 constexpr unsigned long BREATHE_IN_MS  = 4000;
 constexpr unsigned long BREATHE_HOLD_MS = 1500;   // pause after the inhale
 constexpr unsigned long BREATHE_OUT_MS = 6000;
-constexpr int BREATHE_CYCLES = 2; // set 2 for testing, change to 5 for normal use
+constexpr int BREATHE_CYCLES = 2; // set 2 for testing and demo, change to 5 for normal use
 
 // LEDs
 constexpr uint8_t LED_BRIGHTNESS = 40;         // 0-255; keep it soft for the eyes

@@ -5,6 +5,7 @@
 #include "lights.h"
 #include "touch.h"
 #include "net.h"
+#include "messages.h"
 
 MKRIoTCarrier carrier;
 
@@ -57,6 +58,22 @@ void react(Face face, unsigned long durationMs, const char* caption = nullptr) {
 	lightsFor(face);
 }
 
+void showMessage(const char* text, unsigned long durationMs) {
+	mode = Mode::Reaction;                       // same mode as react(), so loop() ends it
+	reactionEndsAt = millis() + durationMs;
+	drawMessageCard(text);
+	lightsFor(Face::Love);
+}
+
+void stopEverything() {
+	if (mode == Mode::Idle) return;                 // nothing to stop, don't redraw
+	mode = Mode::Reaction;                          // loop() returns to idle when the timer ends
+	reactionEndsAt = millis() + STOP_MS;
+	drawFace(Face::Calm);
+	drawCaption("Stopped");
+	lightsOff();                                    // react() would colour the LEDs, Stop must not
+}
+
 void startBreathing() {
 	mode = Mode::Breathing;
 	breathStartedAt = millis();
@@ -89,7 +106,7 @@ void updateBreathing() {
 	}
 
 	unsigned long t = sinceStart % cycleMs;               // time inside this cycle
-	int phase;                                            // 0 = inhale, 1 = hold, 2 = exhale
+		int phase;                                            // 0 = inhale, 1 = hold, 2 = exhale, 3 = rest
 	float progress;                                       // 0.0 -> 1.0 inside the phase
 	if (t < BREATHE_IN_MS) {
 		phase = 0;
@@ -97,11 +114,14 @@ void updateBreathing() {
 	} else if (t < BREATHE_IN_MS + BREATHE_HOLD_MS) {
 		phase = 1;
 		progress = float(t - BREATHE_IN_MS) / BREATHE_HOLD_MS;
-	} else {
+	} else if (t < BREATHE_IN_MS + BREATHE_HOLD_MS + BREATHE_OUT_MS) {
 		phase = 2;
 		progress = float(t - BREATHE_IN_MS - BREATHE_HOLD_MS) / BREATHE_OUT_MS;
+	} else {
+		phase = 3;                                        // rest after the exhale
+		progress = 0.0f;
 	}
-
+	
 	if (phase != lastPhase) {
 		if (lastPhase == -1) drawBreathingFace();         // first time: replace the countdown
 		lastPhase = phase;
@@ -114,12 +134,12 @@ void updateBreathing() {
 		if (phase == 0) {
 			lightsBreathBar(1.0f - progress, true);       // teal, going off one by one
 			drawBreathMouth(progress);                    // growing
-		} else if (phase == 1) {
-			lightsBreathBar(0.0f, true);                  // all off
-			drawBreathMouth(1.0f);                        // stays full
-		} else {
+		} else if (phase == 2) {
 			lightsBreathBar(1.0f - progress, false);      // blue, going off one by one
 			drawBreathMouth(1.0f - progress);             // shrinking
+		} else {
+			lightsBreathBar(0.0f, false);                 // rest: lights off
+			drawBreathMouth(0.0f);                        // mouth stays small
 		}
 	}
 }
@@ -129,7 +149,7 @@ void handleTouch(const TouchEvent& e) {
 	Serial.print(e.kind == TouchKind::Hold ? "Hold pad " : "Tap pad ");
 	Serial.println(e.pad);
 
-	if (e.pad == 4) { goIdle(); return; }      // Stop always wins
+	if (e.pad == 4) { stopEverything(); return; }   // Stop always wins
 	if (mode == Mode::Breathing) return;       // during breathing, ignore every other pad
 
 	bool calmMoment = (mode == Mode::Idle || mode == Mode::Reaction);
@@ -143,8 +163,8 @@ void handleTouch(const TouchEvent& e) {
 		case 1:   // Breathe
 			if (e.kind == TouchKind::Tap) startBreathing();
 			break;
-		case 2:   // Cheer me up
-			if (e.kind == TouchKind::Tap && calmMoment) react(Face::Love, CHEER_MS, "You got this!");
+				case 2:   // Cheer me up
+			if (e.kind == TouchKind::Tap && calmMoment) showMessage(messagePick(), CHEER_MS);
 			break;
 	}
 }
