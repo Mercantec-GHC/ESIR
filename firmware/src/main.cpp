@@ -89,7 +89,7 @@ void updateBreathing() {
 	}
 
 	unsigned long t = sinceStart % cycleMs;               // time inside this cycle
-	int phase;                                            // 0 = inhale, 1 = hold, 2 = exhale
+		int phase;                                            // 0 = inhale, 1 = hold, 2 = exhale, 3 = rest
 	float progress;                                       // 0.0 -> 1.0 inside the phase
 	if (t < BREATHE_IN_MS) {
 		phase = 0;
@@ -97,11 +97,14 @@ void updateBreathing() {
 	} else if (t < BREATHE_IN_MS + BREATHE_HOLD_MS) {
 		phase = 1;
 		progress = float(t - BREATHE_IN_MS) / BREATHE_HOLD_MS;
-	} else {
+	} else if (t < BREATHE_IN_MS + BREATHE_HOLD_MS + BREATHE_OUT_MS) {
 		phase = 2;
 		progress = float(t - BREATHE_IN_MS - BREATHE_HOLD_MS) / BREATHE_OUT_MS;
+	} else {
+		phase = 3;                                        // rest after the exhale
+		progress = 0.0f;
 	}
-
+	
 	if (phase != lastPhase) {
 		if (lastPhase == -1) drawBreathingFace();         // first time: replace the countdown
 		lastPhase = phase;
@@ -114,12 +117,12 @@ void updateBreathing() {
 		if (phase == 0) {
 			lightsBreathBar(1.0f - progress, true);       // teal, going off one by one
 			drawBreathMouth(progress);                    // growing
-		} else if (phase == 1) {
-			lightsBreathBar(0.0f, true);                  // all off
-			drawBreathMouth(1.0f);                        // stays full
-		} else {
+		} else if (phase == 2) {
 			lightsBreathBar(1.0f - progress, false);      // blue, going off one by one
 			drawBreathMouth(1.0f - progress);             // shrinking
+		} else {
+			lightsBreathBar(0.0f, false);                 // rest: lights off
+			drawBreathMouth(0.0f);                        // mouth stays small
 		}
 	}
 }
