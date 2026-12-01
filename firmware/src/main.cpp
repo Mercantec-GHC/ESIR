@@ -5,6 +5,7 @@
 #include "lights.h"
 #include "touch.h"
 #include "net.h"
+#include "messages.h"
 
 MKRIoTCarrier carrier;
 
@@ -55,6 +56,13 @@ void react(Face face, unsigned long durationMs, const char* caption = nullptr) {
 	drawFace(face);
 	if (caption) drawCaption(caption);
 	lightsFor(face);
+}
+
+void showMessage(const char* text, unsigned long durationMs) {
+	mode = Mode::Reaction;                       // same mode as react(), so loop() ends it
+	reactionEndsAt = millis() + durationMs;
+	drawMessageCard(text);
+	lightsFor(Face::Love);
 }
 
 void startBreathing() {
@@ -146,8 +154,8 @@ void handleTouch(const TouchEvent& e) {
 		case 1:   // Breathe
 			if (e.kind == TouchKind::Tap) startBreathing();
 			break;
-		case 2:   // Cheer me up
-			if (e.kind == TouchKind::Tap && calmMoment) react(Face::Love, CHEER_MS, "You got this!");
+				case 2:   // Cheer me up
+			if (e.kind == TouchKind::Tap && calmMoment) showMessage(messagePick(), CHEER_MS);
 			break;
 	}
 }

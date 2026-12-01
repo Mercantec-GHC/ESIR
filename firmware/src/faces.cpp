@@ -187,3 +187,33 @@ void drawCountdown(int number) {
 	centredText("Get ready", 165);              // line 1
 	centredText("to breathe in", 187);
 }
+
+void drawMessageCard(const char* text) {
+	d.fillScreen(BG);
+	heart(CX, 40, 10, PINK);
+
+	char line[14] = "";                  // 13 characters + the end marker
+	int len = 0;                         // characters on the current line
+	int y = 90;                          // top of the current line
+	const char* p = text;
+
+	while (*p) {
+		const char* end = p;             // find the end of the next word
+		while (*end && *end != ' ') end++;
+		int wordLen = end - p;
+
+		int needed = (len == 0) ? wordLen : len + 1 + wordLen;   // +1 for the space
+		if (needed > 13 && len > 0) {    // word doesn't fit: print this line, start a new one
+			centredText(line, y);
+			y += 26;
+			len = 0;
+		}
+		if (len > 0) line[len++] = ' ';
+		for (const char* c = p; c < end && len < 13; c++) line[len++] = *c;   // cuts words longer than 13
+		line[len] = '\0';
+
+		p = end;
+		while (*p == ' ') p++;           // skip the spaces
+	}
+	if (len > 0) centredText(line, y);   // print the last line
+}
