@@ -1,0 +1,52 @@
+@page "/my-esir"
+@rendermode InteractiveServer
+
+<PageTitle>My ESIR – ESIR Robotics</PageTitle>
+
+<PageHeader Title="My ESIR" Mood="happy">
+    <p>Your little companion, always by your side.</p>
+</PageHeader>
+
+@if (!PasswordService.IsConfigured)
+{
+    <p class="notice">
+        No control password is set on this server, so the controls stay locked.
+        To turn them on, set the setting <code>Site__ControlPassword</code>.
+    </p>
+}
+else if (!unlocked)
+{
+    <form class="gate card" @onsubmit="Unlock">
+        <label for="control-password">Control password</label>
+        <input id="control-password" type="password" autocomplete="off" @bind="password" />
+        <button type="submit" class="btn">Unlock</button>
+        @if (message is not null)
+        {
+            <p class="error" role="alert">@message</p>
+        }
+    </form>
+}
+else
+{
+    <section class="panel card">
+        <h2>Robot Controls</h2>
+
+        <div class="controls" role="group" aria-label="Robot controls">
+            <button type="button" class="btn" @onclick='() => Send("pause")'>Pause</button>
+            <button type="button" class="btn" @onclick='() => Send("resume")'>Resume</button>
+            <button type="button" class="btn btn--stop" @onclick='() => Send("stop")'>Stop</button>
+        </div>
+
+        <p class="hint">
+            Stop always wins: while a stop is waiting for the robot, no other command can replace it.
+            If the robot is offline, a command waits for a short while and then expires.
+        </p>
+
+        @if (message is not null)
+        {
+            <p class="error" role="alert">@message</p>
+        }
+
+        <button type="button" class="btn btn--light" @onclick="Lock">Lock the controls</button>
+    </section>
+}

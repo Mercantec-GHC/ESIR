@@ -24,7 +24,7 @@ public partial class Progress
         new("Breathing, hearts and messages", "A guided breathing animation, hearts and kind messages.", "In progress"),
         new("Pause, stop and safe limits", "Stop always wins. Limits on lights and sound, and nothing switched on after a restart.", "Planned"),
         new("Wi-Fi link and confirmed status", "The robot asks for commands over Wi-Fi and reports back. The website shows only what is confirmed.", "In progress"),
-        new("The website", "Pages about ESIR, the team and our progress, plus the feelings and the exercises.", "In progress"),
+        new("The website", "Pages about ESIR, the team and our progress, the feelings and the exercises, and a password-protected page to pause, resume or stop the robot.", "In progress"),
         new("A fixed printed case", "A flat disc shell, designed in CAD, with a display window, open touch pads and USB access.", "Planned"),
     ];
 

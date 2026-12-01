@@ -1,0 +1,171 @@
+/* My ESIR page - Robot control and status */
+
+/* Notice for missing password config */
+.notice {
+    background: #fff3cd;
+    border: 2px solid #ffc107;
+    border-radius: 8px;
+    padding: 16px 20px;
+    color: var(--ink);
+    max-width: 500px;
+}
+
+.notice code {
+    background: #ffeaa7;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+}
+
+/* Password gate styling */
+.gate {
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: var(--white);
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 32px;
+}
+
+.gate label {
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 0.95rem;
+}
+
+.gate input {
+    padding: 12px 14px;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    background: var(--white);
+    color: var(--ink);
+    transition: border-color 0.2s;
+}
+
+.gate input:focus {
+    outline: none;
+    border-color: var(--mint);
+}
+
+.gate .btn {
+    align-self: flex-start;
+    padding: 10px 20px;
+}
+
+/* Control panel styling */
+.panel {
+    max-width: 600px;
+    background: var(--white);
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 32px;
+}
+
+.panel h2 {
+    color: var(--ink);
+    margin-top: 0;
+    margin-bottom: 24px;
+}
+
+/* Robot status component */
+.panel ::deep .robot-status {
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 2px solid var(--line);
+}
+
+/* Control buttons */
+.controls {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    margin: 24px 0;
+    role: group;
+}
+
+.controls .btn {
+    padding: 14px 16px;
+    font-weight: 700;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--ink);
+    color: var(--mint);
+}
+
+.controls .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.controls .btn--stop {
+    background: #dc3545;
+    color: white;
+}
+
+.controls .btn--stop:hover {
+    background: #c82333;
+}
+
+/* Hint text */
+.hint {
+    font-size: 0.9rem;
+    color: var(--muted);
+    max-width: 100%;
+    padding: 16px;
+    background: #f8f9fa;
+    border-left: 4px solid var(--mint);
+    border-radius: 4px;
+    margin: 16px 0;
+}
+
+/* Error messages */
+.error {
+    margin: 16px 0 0;
+    background: #f8d7da;
+    border: 2px solid #dc3545;
+    border-radius: 6px;
+    padding: 12px 16px;
+    color: #721c24;
+    font-weight: 700;
+}
+
+/* Lock button */
+.btn--light {
+    background: var(--mint-light);
+    color: var(--ink);
+    border: 2px solid var(--mint);
+    padding: 10px 20px;
+    margin-top: 16px;
+}
+
+.btn--light:hover {
+    background: var(--mint);
+    color: white;
+}
+
+/* Responsive design */
+@media (max-width: 720px) {
+    .gate {
+        max-width: 100%;
+        padding: 20px;
+    }
+
+    .panel {
+        max-width: 100%;
+        padding: 20px;
+    }
+
+    .controls {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .panel h2 {
+        margin-bottom: 16px;
+    }
+}
