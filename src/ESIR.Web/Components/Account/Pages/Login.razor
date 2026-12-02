@@ -1,0 +1,30 @@
+@page "/account/login"
+
+<PageTitle>Log in – ESIR</PageTitle>
+
+<div class="account-page">
+    <div class="account-head">
+        <h1>Welcome back</h1>
+        <p>Log in to your ESIR account</p>
+    </div>
+
+    <EditForm Model="Input" method="post" OnValidSubmit="LogInAsync" FormName="login" class="account-form card">
+        <DataAnnotationsValidator />
+
+        <label for="email">Email address</label>
+        <InputText id="email" type="email" @bind-Value="Input.Email" autocomplete="email" />
+        <ValidationMessage For="() => Input.Email" class="form-error" />
+
+        <label for="password">Password</label>
+        <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
+        <ValidationMessage For="() => Input.Password" class="form-error" />
+
+        @if (error is not null)
+        {
+            <p class="form-error" role="alert">@error</p>
+        }
+
+        <button type="submit" class="btn btn--primary btn--block">Log In</button>
+        <a href="account/register" class="btn btn--outline btn--block">Create Account</a>
+    </EditForm>
+</div>

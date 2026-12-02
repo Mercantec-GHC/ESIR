@@ -143,13 +143,34 @@ Settings come from `appsettings.json`, `appsettings.Development.json` (local) or
 
 ### Accounts and passwords (backend)
 
-User accounts use ASP.NET Core Identity and live in the same PostgreSQL database as the robots (`EsirDbContext`, migration `AddIdentity`, tables `AspNetUsers` and others). There is no login page yet.
+User accounts use ASP.NET Core Identity and live in the same PostgreSQL database as the robots (`EsirDbContext`, migration `AddIdentity`, tables `AspNetUsers` and others).
 
 - **Hashing:** passwords are hashed by Identity's built-in `PasswordHasher` (PBKDF2 with a random salt for each user). Only the hash is stored (`AspNetUsers.PasswordHash`). The password is never stored, logged or returned.
 - **Rules:** at least 8 characters, with a lowercase letter and a digit. Email addresses must be unique: Identity checks it, and a unique database index (`EmailIndex`) enforces it, ignoring upper and lower case.
 - **Database:** the connection string stays in `ConnectionStrings:Default` (user secrets locally, an environment variable in Docker). Migrations run at startup, so back up the database volume before the first deploy of this version.
 - **No caching:** accounts are read and written directly in the database. A cache would add nothing at this size, and passwords, hashes and credentials must never be cached.
 - **Tests:** tests for hashing and verification are part of Issue #45, but the test project comes with Issue #32. They are still to be written.
+
+### Log in, create account and log out (Issue #52)
+
+| Page | Address | Notes |
+| --- | --- | --- |
+| Log in | `/account/login` | Optional `?returnUrl=/relax`. Only addresses on this site are accepted. |
+| Create account | `/account/register` | Email and password, with a confirmation field. |
+| Change password | `/account/change-password` | Only for logged-in people. Others are sent to the login page. |
+| Log out | `POST /account/logout` | A form button in the header, protected by an anti-forgery token. |
+| Access denied | `/account/access-denied` | Where Identity sends a logged-in person who may not open a page. |
+
+- **Cookie login:** Identity's own login cookie (`.ESIR.Auth`): HttpOnly, SameSite Lax, valid for 8 hours of activity. In development the Secure flag follows the request, so it works on `http://localhost`. Anywhere else the cookie is always Secure, so the site must be reached over HTTPS (Cloudflare provides this in production). The cookie is checked against the account's security stamp every minute, so a password change ends other logins.
+- **Why static pages:** a cookie can only be set in a normal HTTP response, so the login, register and change-password pages are ordinary form posts (not interactive Blazor). Anti-forgery protection covers every form.
+- **Wrong login:** always the same message, whether the email is unknown or the password is wrong. Five wrong passwords lock that account for five minutes.
+- **No email confirmation:** the site cannot send email yet, so a new account is logged in straight away. Anyone can create an account, and there are no roles. Registering with a used email says so (this is hard to avoid on a sign-up form).
+- **Logout:** removes the cookie in this browser. A copy of the cookie stays valid until it expires or the password is changed.
+- **Display name:** asked for when creating an account (2 to 50 characters after trimming, no control characters, not unique). It is only a label: the email stays the login. The header reads it from a `display_name` claim in the login cookie, so people logged in before it existed see their email until they log in again. Accounts made earlier have no display name yet (My ESIR says "Not set yet"), and there is no way to change it yet. Migration `AddDisplayName` adds one nullable column, `AspNetUsers.DisplayName`.
+- **Not included yet:** password reset by email, roles, and protection of the control page (Issues #31 and #32).
+- **Cookie keys:** ASP.NET Core Data Protection keeps its keys inside the container by default, so a redeploy may log everyone out. Storing them in the database would need another migration, so it is left as a follow-up.
+
+To try it against a database of its own (never the project database), create an empty PostgreSQL database and point the app at it with a user secret or `ConnectionStrings__Default`. The app creates the tables when it starts.
 
 ## Robot API
 

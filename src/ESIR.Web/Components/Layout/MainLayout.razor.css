@@ -4,6 +4,20 @@
 .site-header .container { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
 .brand img { display: block; height: 52px; width: auto; }
 
+/* The logo with the account links right after it: Log In, or the email, Change Password and Log Out */
+.brand-area { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.account-links { align-items: center; flex-wrap: wrap; }
+.account-email { padding: 0 6px; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.link-button { padding: 6px 14px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.link-button:hover { background: var(--mint-light); }
+
+/* Log Out sits at the far right of the header. It is a small POST form, so it can never run from a plain link or an address. */
+.logout-form { margin: 0 0 0 8px; }
+.logout-form .link-button { min-height: 40px; }
+@media (min-width: 721px) {
+    .site-nav { margin-left: auto; }
+}
+
 /* Two groups of links, each with a small heading: pages for visitors, and the more technical pages */
 .site-nav { display: flex; align-items: stretch; gap: 8px 24px; flex-wrap: wrap; }
 .nav-group { display: flex; flex-direction: column; gap: 2px; }
@@ -28,4 +42,7 @@ main.container { padding-top: 40px; padding-bottom: 56px; min-height: 60vh; }
     .nav-group--behind { padding-left: 16px; }
     .nav-label { padding-left: 10px; }
     .nav-links ::deep a { padding: 5px 10px; font-size: .95rem; }
+    .link-button { padding: 5px 10px; font-size: .95rem; }
+    /* On a phone the links wrap under the logo, and Log Out moves to the right of the last row */
+    .logout-form { margin: 0 0 0 auto; }
 }

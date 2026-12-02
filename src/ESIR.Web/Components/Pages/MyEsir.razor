@@ -1,0 +1,58 @@
+@page "/my-esir"
+@attribute [Authorize]
+
+<PageTitle>My ESIR – ESIR</PageTitle>
+
+<PageHeader Title="My ESIR" Mood="happy">
+    <p>Welcome! This is your own corner of ESIR.</p>
+</PageHeader>
+
+<div class="my-grid">
+    <section class="my-card my-card--wide" aria-labelledby="profile-title">
+        <h2 id="profile-title">My Profile</h2>
+        <p>Nice to see you again. We are glad you are here.</p>
+        <dl class="my-facts">
+            <div>
+                <dt>Display Name</dt>
+                <dd>@displayName</dd>
+            </div>
+            <div>
+                <dt>Email</dt>
+                <dd>@email</dd>
+            </div>
+            <div>
+                <dt>Signed in with</dt>
+                <dd>Email and password</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="my-card" aria-labelledby="security-title">
+        <h2 id="security-title">Account Security</h2>
+        <p>Choose a new password for your account.</p>
+        <a class="btn btn--outline" href="account/change-password">Change Password</a>
+    </section>
+
+    <section class="my-card" aria-labelledby="robot-title">
+        <h2 id="robot-title">My Robot</h2>
+        <p class="soon">Coming Soon</p>
+        <p>Make ESIR your own. Later you will be able to set:</p>
+        <ul>
+            <li>Robot nickname</li>
+            <li>Robot colors</li>
+            <li>Appearance preferences</li>
+        </ul>
+    </section>
+
+    <section class="my-card" aria-labelledby="connection-title">
+        <h2 id="connection-title">Robot Connection</h2>
+        <p class="soon">Coming Soon</p>
+        <p>Connecting your robot to Wi-Fi and pairing it with your account will be possible here.</p>
+    </section>
+
+    <section class="my-card" aria-labelledby="feedback-title">
+        <h2 id="feedback-title">Robot Feedback</h2>
+        <p class="soon">Coming Soon</p>
+        <p>Status and activity information from your robot will show up here.</p>
+    </section>
+</div>
