@@ -1,0 +1,41 @@
+@page "/account/register"
+
+<PageTitle>Create account – ESIR</PageTitle>
+
+<div class="account-page">
+    <div class="account-head">
+        <h1>Create your account</h1>
+        <p>Join ESIR with your email address</p>
+    </div>
+
+    <EditForm Model="Input" method="post" OnValidSubmit="RegisterAsync" FormName="register" class="account-form card">
+        <DataAnnotationsValidator />
+
+        <label for="display-name">Display Name</label>
+        <InputText id="display-name" @bind-Value="Input.DisplayName" autocomplete="nickname" maxlength="50" />
+        <ValidationMessage For="() => Input.DisplayName" class="form-error" />
+        <span class="form-hint">The name ESIR shows for you. 2 to 50 characters.</span>
+
+        <label for="email">Email address</label>
+        <InputText id="email" type="email" @bind-Value="Input.Email" autocomplete="email" />
+        <ValidationMessage For="() => Input.Email" class="form-error" />
+
+        <label for="password">Password</label>
+        <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="new-password" />
+        <ValidationMessage For="() => Input.Password" class="form-error" />
+        <span class="form-hint">At least 8 characters, with a lowercase letter and a digit.</span>
+
+        <label for="confirm">Confirm password</label>
+        <InputText id="confirm" type="password" @bind-Value="Input.ConfirmPassword" autocomplete="new-password" />
+        <ValidationMessage For="() => Input.ConfirmPassword" class="form-error" />
+
+        @foreach (var message in errors)
+        {
+            <p class="form-error" role="alert">@message</p>
+        }
+
+        <button type="submit" class="btn btn--primary btn--block">Create Account</button>
+
+        <p class="account-switch">Already have an account? <a href="account/login">Log In</a></p>
+    </EditForm>
+</div>

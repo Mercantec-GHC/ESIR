@@ -3,14 +3,31 @@
 <div class="page">
     <header class="site-header">
         <div class="container">
-            <a class="brand" href="" aria-label="ESIR Robotics, start page">
-                <img src="images/esir-logo.png" alt="ESIR Robotics" />
-            </a>
+            <div class="brand-area">
+                <a class="brand" href="" aria-label="ESIR Robotics, start page">
+                    <img src="images/esir-logo.png" alt="ESIR Robotics" />
+                </a>
+                <AuthorizeView>
+                    <Authorized>
+                        <div class="nav-links account-links">
+                            <span class="account-email">@(context.User.FindFirst(DisplayNameClaimsFactory.ClaimType)?.Value ?? context.User.Identity?.Name)</span>
+                        </div>
+                    </Authorized>
+                    <NotAuthorized>
+                        <div class="nav-links account-links">
+                            <NavLink href="account/login">Log In</NavLink>
+                        </div>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
             <nav class="site-nav" aria-label="Main">
                 <div class="nav-group" role="group" aria-labelledby="nav-visitors">
                     <span class="nav-label" id="nav-visitors">For you</span>
                     <div class="nav-links">
                         <NavLink href="" Match="NavLinkMatch.All">About</NavLink>
+                        <AuthorizeView>
+                            <NavLink href="my-esir">My ESIR</NavLink>
+                        </AuthorizeView>
                         <NavLink href="relax">Relax</NavLink>
                     </div>
                 </div>
@@ -22,6 +39,13 @@
                     </div>
                 </div>
             </nav>
+            <AuthorizeView>
+                <form class="logout-form" action="account/logout" method="post">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="returnUrl" value="/" />
+                    <button type="submit" class="link-button">Log Out</button>
+                </form>
+            </AuthorizeView>
         </div>
     </header>
 
