@@ -141,6 +141,16 @@ Settings come from `appsettings.json`, `appsettings.Development.json` (local) or
 | Command lifetime | `Commands__TtlSec` | `30` | Seconds before an unanswered command expires |
 | Offline after | `Robot__OfflineAfterSec` | `5` | Seconds without a poll before the robot shows as offline |
 
+### Accounts and passwords (backend)
+
+User accounts use ASP.NET Core Identity and live in the same PostgreSQL database as the robots (`EsirDbContext`, migration `AddIdentity`, tables `AspNetUsers` and others). There is no login page yet.
+
+- **Hashing:** passwords are hashed by Identity's built-in `PasswordHasher` (PBKDF2 with a random salt for each user). Only the hash is stored (`AspNetUsers.PasswordHash`). The password is never stored, logged or returned.
+- **Rules:** at least 8 characters, with a lowercase letter and a digit. Email addresses must be unique: Identity checks it, and a unique database index (`EmailIndex`) enforces it, ignoring upper and lower case.
+- **Database:** the connection string stays in `ConnectionStrings:Default` (user secrets locally, an environment variable in Docker). Migrations run at startup, so back up the database volume before the first deploy of this version.
+- **No caching:** accounts are read and written directly in the database. A cache would add nothing at this size, and passwords, hashes and credentials must never be cached.
+- **Tests:** tests for hashing and verification are part of Issue #45, but the test project comes with Issue #32. They are still to be written.
+
 ## Robot API
 
 All robot calls need the header `X-Device-Key`. JSON uses camelCase; enum values are lowercase strings.

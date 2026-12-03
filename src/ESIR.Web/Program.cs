@@ -2,6 +2,7 @@
 using System.Text.Json.Serialization;
 using ESIR.Web.Components;
 using ESIR.Web.Data;
+using ESIR.Web.Data.Entities;
 using ESIR.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,22 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<EsirDbContext>(o =>
 	o.UseNpgsql(builder.Configuration.GetConnectionString("Default"),
 		npgsql => npgsql.EnableRetryOnFailure()));
+
+// User accounts: ASP.NET Core Identity. Its built-in password hasher stores only salted one-way hashes
+// (never the password), and its UserManager creates, saves and checks accounts in the database above.
+// There is no login, cookie or page here yet: this is only the backend.
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+	{
+		options.User.RequireUniqueEmail = true;
+
+		options.Password.RequiredLength = 8;
+		options.Password.RequireDigit = true;
+		options.Password.RequireLowercase = true;
+		options.Password.RequireUppercase = false;
+		options.Password.RequireNonAlphanumeric = false;
+	})
+	.AddEntityFrameworkStores<EsirDbContext>();
+
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
