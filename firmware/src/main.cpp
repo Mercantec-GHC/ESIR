@@ -181,7 +181,7 @@ void setup() {
 	Serial.begin(SERIAL_BAUD);
 	while (!Serial && millis() < 3000) {}   // wait up to 3 s for the Serial Monitor
 
-	carrier.noCase();   // turn on when the board sits inside the 3D-printed case
+	carrier.withCase();   // turn on when the board sits inside the 3D-printed case
 	if (!carrier.begin()) {
 		Serial.println("Opla carrier not found. Check that the board is seated properly.");
 		while (true) {}
