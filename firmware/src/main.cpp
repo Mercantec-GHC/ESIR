@@ -174,6 +174,11 @@ void handleEmotion(const String& emotion) {
 	if (emotion.length() == 0) return;
 	Serial.print("Website says: ");
 	Serial.println(emotion);
+	if (mode == Mode::Breathing) {                 // only the Stop pad may interrupt breathing
+		Serial.println("  ignored: breathing in progress");
+		netReport("completed");                    // command is consumed, so it is not sent again
+		return;
+	}
 	if (emotion == "stressed") startBreathing();
 	else react(faceForEmotion(emotion), EMOTION_MS);
 }
