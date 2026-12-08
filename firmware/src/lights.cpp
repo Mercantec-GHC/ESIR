@@ -6,11 +6,12 @@ namespace {
 	constexpr int LED_COUNT = 5;
 
 	// A running light effect. Any normal light call (off / for / breath bar) cancels it.
-	enum class Effect { None, Sparkle, Fade };
+	enum class Effect { None, Sparkle, Fade, Rainbow };
 	Effect effect = Effect::None;
 	unsigned long effectStart = 0;
 	unsigned long effectLength = 0;
 	unsigned long lastEffectStep = 0;
+	uint8_t rainbowOffset = 0;                       // where the colour wheel is turned to
 
 	// Write colours as normal RGB; the carrier's LEDs want green, red, blue
 	uint32_t colour(uint8_t r, uint8_t g, uint8_t b) {
@@ -20,6 +21,13 @@ namespace {
 	void fillAll(uint32_t c) {
 		for (int i = 0; i < LED_COUNT; i++) carrier.leds.setPixelColor(i, c);
 		carrier.leds.show();
+	}
+
+	// pos 0..255 walks once around the colour wheel: red -> green -> blue -> red
+	uint32_t wheel(uint8_t pos) {
+		if (pos < 85)  return colour(255 - pos * 3, pos * 3, 0);
+		if (pos < 170) { pos -= 85;  return colour(0, 255 - pos * 3, pos * 3); }
+		pos -= 170;                  return colour(pos * 3, 0, 255 - pos * 3);
 	}
 }
 
@@ -70,6 +78,11 @@ void lightsStartSparkle() {
 	lastEffectStep = 0;
 }
 
+void lightsStartRainbow() {
+	effect = Effect::Rainbow;
+	lastEffectStep = 0;
+}
+
 void lightsStartFade(unsigned long durationMs) {
 	effect = Effect::Fade;
 	effectStart = millis();
@@ -90,10 +103,20 @@ void lightsUpdate() {
 		for (int i = 0; i < LED_COUNT; i++)
 			carrier.leds.setPixelColor(i, palette[random(5)]);
 		carrier.leds.show();
+	} else if (effect == Effect::Rainbow) {
+		rainbowOffset += 12;                         // turn the wheel a little (wraps at 256)
+		for (int i = 0; i < LED_COUNT; i++)
+			carrier.leds.setPixelColor(i, wheel(rainbowOffset + i * (256 / LED_COUNT)));
+		carrier.leds.show();
 	} else {                                         // Fade
 		unsigned long t = now - effectStart;
 		if (t >= effectLength) { lightsOff(); return; }
 		float left = 1.0f - float(t) / effectLength; // 1.0 -> 0.0
 		fillAll(colour((uint8_t)(255 * left), (uint8_t)(100 * left), 0));
 	}
+}
+
+void lightsCoolDown(float progress) {
+	effect = Effect::None;
+	fillAll(colour((uint8_t)(255 * (1.0f - progress)), 0, (uint8_t)(255 * progress)));
 }
