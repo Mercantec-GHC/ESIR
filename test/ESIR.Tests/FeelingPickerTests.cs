@@ -1,5 +1,6 @@
 using Xunit;
 using Bunit;
+using ESIR.Web.Services;
 using ESIR.Web.Components.Shared;
 using Microsoft.Extensions.DependencyInjection;
 
