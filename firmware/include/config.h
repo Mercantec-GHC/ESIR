@@ -6,6 +6,8 @@ constexpr uint8_t DISPLAY_ROTATION = 0;
 
 // Touch pads
 constexpr unsigned long HOLD_MS = 1000; 
+constexpr unsigned long RELEASE_DEBOUNCE_MS = 80;   // pad must stay up this long to count as released
+constexpr unsigned long MIN_TAP_MS = 30;             // touches shorter than this are noise
 constexpr unsigned long STOP_MS     = 1200;    // "Stopped" feedback
 
 // How long reactions show (ms)
@@ -31,6 +33,6 @@ constexpr int BREATHE_CYCLES = 2; // set 2 for testing and demo, change to 5 for
 constexpr uint8_t LED_BRIGHTNESS = 40;         // 0-255; keep it soft for the eyes
 
 // Network
-constexpr unsigned long POLL_EVERY_MS  = 2000;
+constexpr unsigned long POLL_EVERY_MS  = 1000;
 constexpr unsigned long WIFI_RETRY_MS  = 30000;  // try Wi-Fi again every 30 s when offline
 constexpr uint32_t HTTP_TIMEOUT_MS     = 2000;
