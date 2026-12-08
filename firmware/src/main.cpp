@@ -13,6 +13,11 @@ enum class Mode { Idle, Reaction, Breathing, Paused };
 Mode mode = Mode::Idle;
 unsigned long reactionEndsAt = 0;
 
+// Optional second step: when the current face ends, show this message card
+const char* pendingText = nullptr;
+unsigned long pendingMs = 0;
+Face pendingLights = Face::Neutral;
+
 // Breathing
 unsigned long breathStartedAt = 0;
 int lastPhase = -1;               // 0 = breathe in, 1 = breathe out
@@ -52,6 +57,7 @@ void goIdle() {
 }
 
 void react(Face face, unsigned long durationMs, const char* caption = nullptr) {
+	pendingText = nullptr;                       // a new reaction cancels a waiting message
 	mode = Mode::Reaction;
 	reactionEndsAt = millis() + durationMs;
 	drawFace(face);
@@ -59,15 +65,24 @@ void react(Face face, unsigned long durationMs, const char* caption = nullptr) {
 	lightsFor(face);
 }
 
-void showMessage(const char* text, unsigned long durationMs) {
+void showMessage(const char* text, unsigned long durationMs, Face lights = Face::Love) {
+	pendingText = nullptr;
 	mode = Mode::Reaction;                       // same mode as react(), so loop() ends it
 	reactionEndsAt = millis() + durationMs;
 	drawMessageCard(text);
-	lightsFor(Face::Love);
+	lightsFor(lights);
+}
+
+// Call right after react(): when that face ends, the message card follows.
+void thenMessage(const char* text, unsigned long durationMs, Face lights = Face::Love) {
+	pendingText = text;
+	pendingMs = durationMs;
+	pendingLights = lights;
 }
 
 void stopEverything() {
 	if (mode == Mode::Idle) return;                 // nothing to stop, don't redraw
+	pendingText = nullptr;
 	mode = Mode::Reaction;                          // loop() returns to idle when the timer ends
 	reactionEndsAt = millis() + STOP_MS;
 	drawFace(Face::Calm);
@@ -76,6 +91,7 @@ void stopEverything() {
 }
 
 void startBreathing() {
+	pendingText = nullptr;
 	mode = Mode::Breathing;
 	breathStartedAt = millis();
 	lastPhase = -1;
@@ -179,8 +195,21 @@ void handleEmotion(const String& emotion) {
 		netReport("completed");                    // command is consumed, so it is not sent again
 		return;
 	}
-	if (emotion == "stressed") startBreathing();
-	else react(faceForEmotion(emotion), EMOTION_MS);
+	if (emotion == "stressed") {
+		startBreathing();
+	} else if (emotion == "happy") {
+		react(Face::Happy, HAPPY_MS, "Yuubbiii!!!");
+		lightsStartSparkle();                       // after react(), which sets a steady colour
+	} else if (emotion == "tired") {
+		react(Face::Tired, TIRED_FACE_MS);
+		lightsStartFade(TIRED_FACE_MS);             // amber slowly dims
+		thenMessage("It's okay to take 5 min break", TIRED_MSG_MS, Face::Neutral);   // lights off for rest
+	} else if (emotion == "sad") {
+		react(Face::Sad, SAD_FACE_MS);                 // first show that the robot noticed
+		thenMessage(messagePick(), SAD_MSG_MS);        // then comfort with a random cheerful message
+	} else {
+		react(faceForEmotion(emotion), EMOTION_MS);
+	}
 }
 
 void setup() {
@@ -202,7 +231,11 @@ void setup() {
 void loop() {
 	handleTouch(touchPoll());
 
-	if (mode == Mode::Reaction && long(millis() - reactionEndsAt) >= 0) goIdle();
+	if (mode == Mode::Reaction && long(millis() - reactionEndsAt) >= 0) {
+		if (pendingText) showMessage(pendingText, pendingMs, pendingLights);   // step two
+		else goIdle();
+	}
+	lightsUpdate();
 	if (mode == Mode::Breathing) updateBreathing();   
 	updateBlink();
 

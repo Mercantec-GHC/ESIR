@@ -15,6 +15,11 @@ constexpr unsigned long PET_MS      = 2000;
 constexpr unsigned long PET_HOLD_MS = 3000;
 constexpr unsigned long CHEER_MS    = 5000;
 constexpr unsigned long EMOTION_MS  = 10000;   // a feeling picked on the website
+constexpr unsigned long HAPPY_MS      = 5000;  // happy face + sparkle
+constexpr unsigned long TIRED_FACE_MS = 3000;  // sleepy face, lights fading
+constexpr unsigned long TIRED_MSG_MS  = 6000;  // then the "take a break" card
+constexpr unsigned long SAD_FACE_MS   = 2500;  // sad face: "I see you"
+constexpr unsigned long SAD_MSG_MS    = 6000;  // then a cheerful message
 
 // Blinking (only on the idle face)
 constexpr unsigned long BLINK_MIN_MS = 2500;   // shortest wait between blinks
