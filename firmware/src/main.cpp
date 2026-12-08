@@ -6,10 +6,11 @@
 #include "touch.h"
 #include "net.h"
 #include "messages.h"
+#include "motion.h"
 
 MKRIoTCarrier carrier;
 
-enum class Mode { Idle, Reaction, Breathing, Counting, Paused };
+enum class Mode { Idle, Reaction, Breathing, Counting, Sleeping, Paused };
 Mode mode = Mode::Idle;
 unsigned long reactionEndsAt = 0;
 
@@ -28,6 +29,16 @@ unsigned long lastLedUpdate = 0;
 unsigned long countStartedAt = 0;
 int lastCountNumber = -1;
 unsigned long lastCountLed = 0;
+
+// Sleeping
+unsigned long lastActivityAt = 0;     // last touch, movement or reaction; sleep starts SLEEP_AFTER_MS later
+unsigned long sleepZAt = 0;
+int sleepZStage = 0;
+
+// Shaking
+int shakeCount = 0;                   // 1, 2 = compliment, 3, 4 = dizzy, then it starts over
+unsigned long lastShakeAt = 0;
+unsigned long lastTouchAt = 0;        // a pad tap bumps the robot, so it must not count as a pick-up
 
 // Blinking
 unsigned long nextBlinkAt = 0;
@@ -54,6 +65,7 @@ void updateBlink() {
 
 void goIdle() {
 	mode = Mode::Idle;
+	lastActivityAt = millis();   // the sleep countdown starts when the robot becomes idle
 	netReport("completed");   // tell the website the reaction is over
 	drawFace(Face::Neutral);
 	lightsOff();
@@ -200,10 +212,46 @@ void updateBreathing() {
 	}
 }
 
+void showCompliment(const char* text, unsigned long durationMs) {
+	pendingText = nullptr;
+	mode = Mode::Reaction;
+	reactionEndsAt = millis() + durationMs;
+	drawComplimentCard(text);
+	lightsFor(Face::Happy);                      // steady warm gold, different from the pink cheer cards
+}
+
+void startSleep() {
+	netReport("completed");                      // a website command that is still open is over
+	pendingText = nullptr;
+	mode = Mode::Sleeping;
+	drawFace(Face::Sleep);                       // closed eyes
+	lightsOff();
+	sleepZStage = 0;
+	sleepZAt = millis();
+}
+
+void updateSleep() {                             // the floating z, Z, Z animation
+	if (millis() - sleepZAt < SLEEP_Z_STEP_MS) return;
+	sleepZAt = millis();
+	sleepZStage = (sleepZStage + 1) % 4;         // 0, 1, 2, 3, 0, ...
+	drawSleepZ(sleepZStage);
+}
+
+void wakeUp(Face face, const char* caption) {
+	react(face, WAKE_MS, caption);               // a normal reaction; loop() returns to idle after it
+}
+
 void handleTouch(const TouchEvent& e) {
 	if (e.kind == TouchKind::None) return;
 	Serial.print(e.kind == TouchKind::Hold ? "Hold pad " : "Tap pad ");
 	Serial.println(e.pad);
+	lastActivityAt = millis();
+	lastTouchAt = millis();
+
+	if (mode == Mode::Sleeping) {                // asleep: only a long touch on Pet wakes ESIR up
+		if (e.pad == 0 && e.kind == TouchKind::Hold) wakeUp(Face::Happy, "Good morning");
+		return;
+	}
 
 	if (e.pad == 4) { stopEverything(); return; }   // Stop always wins
 	if (mode == Mode::Breathing || mode == Mode::Counting) return;   // exercises: only Stop works
@@ -222,6 +270,33 @@ void handleTouch(const TouchEvent& e) {
 				case 2:   // Cheer me up
 			if (e.kind == TouchKind::Tap && calmMoment) showMessage(messagePick(), CHEER_MS);
 			break;
+		case 3:   // Goodnight: go to sleep right away
+			if (e.kind == TouchKind::Tap && calmMoment) startSleep();
+			break;
+	}
+}
+
+void handleMotion(Motion motion) {
+	if (motion == Motion::None) return;
+	lastActivityAt = millis();
+	if (mode == Mode::Breathing || mode == Mode::Counting) return;   // exercises are not interrupted
+
+	if (motion == Motion::PickUp) {
+		if (millis() - lastTouchAt < TOUCH_BUMP_MS) return;   // that was a finger on a pad, not a hand lifting ESIR
+		if (mode == Mode::Sleeping) wakeUp(Face::Surprised, "Oh!");
+		else if (mode == Mode::Idle) react(Face::Surprised, PICKUP_MS, "Whoa!");   // never overrides another reaction
+		return;
+	}
+
+	// Shake: shakes 1-2 give a compliment, shakes 3-4 make ESIR dizzy, then it starts over
+	if (millis() - lastShakeAt > SHAKE_RESET_MS) shakeCount = 0;
+	lastShakeAt = millis();
+	shakeCount = (shakeCount % 4) + 1;           // 1, 2, 3, 4, 1, 2, ...
+	if (shakeCount <= 2) {
+		showCompliment(complimentPick(), COMPLIMENT_MS);
+	} else {
+		react(Face::Dizzy, DIZZY_MS, "Whoa...");
+		lightsStartRainbow();                    // after react(), which sets steady lights
 	}
 }
 
@@ -274,6 +349,7 @@ void setup() {
 
 void loop() {
 	handleTouch(touchPoll());
+	handleMotion(motionPoll());
 
 	if (mode == Mode::Reaction && long(millis() - reactionEndsAt) >= 0) {
 		if (pendingText) showMessage(pendingText, pendingMs, pendingLights);   // step two
@@ -281,7 +357,12 @@ void loop() {
 	}
 	lightsUpdate();
 	if (mode == Mode::Breathing) updateBreathing();
-	if (mode == Mode::Counting) updateCounting();   
+	if (mode == Mode::Counting) updateCounting();
+	if (mode == Mode::Sleeping) updateSleep();
+
+	// Busy is not inactive. When idle for long enough, fall asleep.
+	if (mode != Mode::Idle && mode != Mode::Sleeping) lastActivityAt = millis();
+	if (mode == Mode::Idle && millis() - lastActivityAt >= SLEEP_AFTER_MS) startSleep();   
 	updateBlink();
 
 	handleEmotion(netPoll());                          
