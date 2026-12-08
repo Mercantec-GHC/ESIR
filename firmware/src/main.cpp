@@ -9,15 +9,25 @@
 
 MKRIoTCarrier carrier;
 
-enum class Mode { Idle, Reaction, Breathing, Paused };
+enum class Mode { Idle, Reaction, Breathing, Counting, Paused };
 Mode mode = Mode::Idle;
 unsigned long reactionEndsAt = 0;
+
+// Optional second step: when the current face ends, show this message card
+const char* pendingText = nullptr;
+unsigned long pendingMs = 0;
+Face pendingLights = Face::Neutral;
 
 // Breathing
 unsigned long breathStartedAt = 0;
 int lastPhase = -1;               // 0 = breathe in, 1 = breathe out
 int lastNumber = -1;              // for countdown
 unsigned long lastLedUpdate = 0;
+
+// Counting down (angry)
+unsigned long countStartedAt = 0;
+int lastCountNumber = -1;
+unsigned long lastCountLed = 0;
 
 // Blinking
 unsigned long nextBlinkAt = 0;
@@ -44,6 +54,7 @@ void updateBlink() {
 
 void goIdle() {
 	mode = Mode::Idle;
+	netReport("completed");   // tell the website the reaction is over
 	drawFace(Face::Neutral);
 	lightsOff();
 	eyesClosed = false;
@@ -51,6 +62,7 @@ void goIdle() {
 }
 
 void react(Face face, unsigned long durationMs, const char* caption = nullptr) {
+	pendingText = nullptr;                       // a new reaction cancels a waiting message
 	mode = Mode::Reaction;
 	reactionEndsAt = millis() + durationMs;
 	drawFace(face);
@@ -58,15 +70,24 @@ void react(Face face, unsigned long durationMs, const char* caption = nullptr) {
 	lightsFor(face);
 }
 
-void showMessage(const char* text, unsigned long durationMs) {
+void showMessage(const char* text, unsigned long durationMs, Face lights = Face::Love) {
+	pendingText = nullptr;
 	mode = Mode::Reaction;                       // same mode as react(), so loop() ends it
 	reactionEndsAt = millis() + durationMs;
 	drawMessageCard(text);
-	lightsFor(Face::Love);
+	lightsFor(lights);
+}
+
+// Call right after react(): when that face ends, the message card follows.
+void thenMessage(const char* text, unsigned long durationMs, Face lights = Face::Love) {
+	pendingText = text;
+	pendingMs = durationMs;
+	pendingLights = lights;
 }
 
 void stopEverything() {
 	if (mode == Mode::Idle) return;                 // nothing to stop, don't redraw
+	pendingText = nullptr;
 	mode = Mode::Reaction;                          // loop() returns to idle when the timer ends
 	reactionEndsAt = millis() + STOP_MS;
 	drawFace(Face::Calm);
@@ -75,11 +96,46 @@ void stopEverything() {
 }
 
 void startBreathing() {
+	pendingText = nullptr;
 	mode = Mode::Breathing;
 	breathStartedAt = millis();
 	lastPhase = -1;
 	lastNumber = -1;
 	lightsOff();
+}
+
+void startCounting() {
+	drawMessageCard("We will count from 10 to 1 together");
+	pendingText = nullptr;
+	mode = Mode::Counting;
+	countStartedAt = millis();
+	lastCountNumber = -1;
+	lightsOff();
+}
+
+void updateCounting() {
+	const unsigned long totalMs = ANGER_COUNT * ANGER_STEP_MS;
+	unsigned long elapsed = millis() - countStartedAt;
+
+	if (elapsed >= totalMs) {
+		react(Face::Calm, ANGER_DONE_MS, "Feel better?");
+		return;
+	}
+
+	if (elapsed < ANGER_INTRO_MS) {
+		return;
+	}
+
+	int number = ANGER_COUNT - int(elapsed / ANGER_STEP_MS);   // 10, 9, ... 1
+	if (number != lastCountNumber) { 		
+		lastCountNumber = number;
+		drawCountNumber(number, "Let it go");
+	}
+
+	if (millis() - lastCountLed >= 40) {                       // smooth red -> blue
+		lastCountLed = millis();
+		lightsCoolDown(float(elapsed) / totalMs);
+	}
 }
 
 void updateBreathing() {
@@ -150,7 +206,7 @@ void handleTouch(const TouchEvent& e) {
 	Serial.println(e.pad);
 
 	if (e.pad == 4) { stopEverything(); return; }   // Stop always wins
-	if (mode == Mode::Breathing) return;       // during breathing, ignore every other pad
+	if (mode == Mode::Breathing || mode == Mode::Counting) return;   // exercises: only Stop works
 
 	bool calmMoment = (mode == Mode::Idle || mode == Mode::Reaction);
 
@@ -173,8 +229,31 @@ void handleEmotion(const String& emotion) {
 	if (emotion.length() == 0) return;
 	Serial.print("Website says: ");
 	Serial.println(emotion);
-	if (emotion == "stressed") startBreathing();
-	else react(faceForEmotion(emotion), EMOTION_MS);
+	if (mode == Mode::Breathing || mode == Mode::Counting) {   // only the Stop pad may interrupt
+		Serial.println("  ignored: exercise in progress");
+		netReport("completed");                    // command is consumed, so it is not sent again
+		return;
+	}
+	if (emotion == "stressed") {
+		startBreathing();
+	} else if (emotion == "angry") {
+		startCounting();                               // count down from 10
+	} else if (emotion == "happy") {
+		react(Face::Happy, HAPPY_MS, "Yuubbiii!!!");
+		lightsStartRainbow();                   // after react(), which sets a steady colour
+	} else if (emotion == "tired") {
+		react(Face::Tired, TIRED_FACE_MS);
+		lightsStartFade(TIRED_FACE_MS);             // amber slowly dims
+		thenMessage("It's okay to take 5 min break", TIRED_MSG_MS, Face::Neutral);   // lights off for rest
+	} else if (emotion == "sad") {
+		react(Face::Sad, SAD_FACE_MS);                 // first show that the robot noticed
+		thenMessage(messagePick(), SAD_MSG_MS);        // then comfort with a random cheerful message
+	} else if (emotion == "bored") {
+		react(Face::Silly, BORED_MS);
+		lightsStartSparkle();                          // after react(), which sets steady lights
+	} else {
+		react(faceForEmotion(emotion), EMOTION_MS);
+	}
 }
 
 void setup() {
@@ -196,9 +275,14 @@ void setup() {
 void loop() {
 	handleTouch(touchPoll());
 
-	if (mode == Mode::Reaction && long(millis() - reactionEndsAt) >= 0) goIdle();
-	if (mode == Mode::Breathing) updateBreathing();   
+	if (mode == Mode::Reaction && long(millis() - reactionEndsAt) >= 0) {
+		if (pendingText) showMessage(pendingText, pendingMs, pendingLights);   // step two
+		else goIdle();
+	}
+	lightsUpdate();
+	if (mode == Mode::Breathing) updateBreathing();
+	if (mode == Mode::Counting) updateCounting();   
 	updateBlink();
 
-	// handleEmotion(netPoll());                          
+	handleEmotion(netPoll());                          
 }

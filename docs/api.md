@@ -51,7 +51,7 @@ The website only shows "received", "working" or "done" after the robot reported 
 
 ## Semantics
 
-- **Delivery is at least once.** The same command is returned on every poll until the robot reports `accepted`. The firmware **must remember the last handled `id`** and not act twice on it, but still report `accepted` again if it sees it again.
+- **Delivery is at least once.** The same command is returned on every poll until the robot reports on it (`accepted`, or later). The firmware **must remember the last handled `id`** and not act twice on it, but still report `accepted` again if it sees it again.
 - **Stop:** do what the Stop touch pad does today (`stopEverything()`), then report `accepted`, `running`, `completed`. It takes priority: a waiting Stop replaces a waiting Resume, and control commands are delivered before emotion commands.
 - **Resume:** leave a stopped or paused state and continue normal operation. If the robot is not stopped or paused, do nothing and still report `completed`. The server does not queue a Resume while a Stop is still waiting to be taken.
 - **Expired:** a command not accepted within its lifetime is dropped and never delivered later.
@@ -64,8 +64,9 @@ The website only shows "received", "working" or "done" after the robot reported 
 1. Poll `…/commands/next?capabilities=control`.
 2. Read `type` and `action` (today only `id` and `emotion` are read).
 3. Handle `type == "control"`: run Stop or Resume, dedupe by `id`.
-4. Report `accepted` when taken, `completed` only when it is true (the current code reports `completed` immediately, with a TODO).
-5. Re-enable polling (it is commented out in `net.cpp`).
+4. Report `accepted` when a control command is taken, then `running` and `completed` only when they are true.
+
+Where the firmware is today (`net.cpp` on `develop`): it already polls about once per second, without `capabilities=control`, and reads only `id` and `emotion`. For an emotion it reports `running` as soon as the reaction starts and `completed` when it really ends. It reports no `accepted` (the server accepts any status for emotions) and it knows nothing about control commands, so it is never sent Resume or Stop.
 
 ## Implemented and tested
 
