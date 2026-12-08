@@ -1,0 +1,64 @@
+@implements IDisposable
+
+<div class="control-box">
+    <p class="control-intro">
+        These controls Resume or Stop the <strong>shared ESIR project robot</strong>, the one robot our team uses.
+        You need to be signed in and know the control password. Picking a feeling above stays open to everyone.
+    </p>
+
+    @if (!SignedIn)
+    {
+        <p class="notice" role="status">Please sign in to use the robot controls. <a href="@LoginHref">Log In</a></p>
+    }
+    else if (!ControlService.IsConfigured)
+    {
+        <p class="notice" role="status">The robot controls are switched off, because no control password is set on this server.</p>
+    }
+    else if (!Unlocked)
+    {
+        <form class="control-gate" @onsubmit="Unlock">
+            <label for="control-password">Control password</label>
+            <input id="control-password" type="password" autocomplete="off" @bind="password" @bind:event="oninput" />
+            <button type="submit" class="btn btn--primary">Unlock</button>
+            @if (message is not null)
+            {
+                <p class="form-error" role="alert">@message</p>
+            }
+        </form>
+    }
+    else
+    {
+        <p class="control-until">Controls are unlocked until @UnlockedUntilText.</p>
+
+        @if (!ControlsAvailable)
+        {
+            <p class="notice" role="status">Remote control not supported by the connected firmware. The buttons stay off until it is.</p>
+        }
+        else if (!snapshot.Connected)
+        {
+            <p class="notice" role="status">Robot offline. A command waits up to @RobotStore.ControlLifetime.TotalSeconds seconds for it, then expires.</p>
+        }
+
+        <div class="control-buttons" role="group" aria-label="Robot controls">
+            <button type="button" class="btn btn--primary" disabled="@(!ControlsAvailable)" @onclick="() => Send(ControlAction.Resume)">Resume</button>
+            <button type="button" class="btn" disabled="@(!ControlsAvailable)" @onclick="() => Send(ControlAction.Stop)">Stop</button>
+        </div>
+
+        @if (message is not null)
+        {
+            <p class="form-error" role="alert">@message</p>
+        }
+
+        @if (snapshot.LastControl is { } command)
+        {
+            <p class="control-status" role="status">@command.Action: @StatusText(command.Status).</p>
+        }
+
+        @if (snapshot.Stopped)
+        {
+            <p class="notice" role="status">The robot received a Stop. Feelings are held until it receives a Resume.</p>
+        }
+
+        <button type="button" class="btn btn--outline" @onclick="LockControls">Lock Controls</button>
+    }
+</div>

@@ -1,0 +1,17 @@
+/* Robot control box on the Relax page */
+
+.control-box { max-width: 40rem; padding: 24px; border: 2px solid var(--line); border-radius: 24px; background: var(--white); box-shadow: 0 8px 24px rgba(36, 37, 43, .06); }
+.control-intro { margin-top: 0; }
+.control-until { font-size: .9rem; color: var(--muted); }
+
+.control-gate { display: flex; flex-direction: column; gap: 8px; max-width: 22rem; }
+.control-gate label { font-weight: 800; color: var(--ink); }
+.control-gate input { padding: 10px 14px; border: 2px solid var(--muted); border-radius: 14px; font: inherit; background: var(--white); }
+.control-gate input:focus { border-color: var(--mint-dark); box-shadow: 0 0 0 4px var(--mint-light); }
+.control-gate .btn { align-self: flex-start; margin-top: 6px; }
+
+.control-buttons { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.control-buttons .btn { min-width: 9rem; text-align: center; }
+.control-buttons .btn[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
+
+.control-status { margin: 12px 0; padding: 8px 14px; border-radius: 12px; background: var(--mint-light); color: var(--ink); font-weight: 700; }

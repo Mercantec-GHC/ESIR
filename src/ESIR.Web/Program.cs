@@ -17,6 +17,9 @@ builder.Services.AddControllers()
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RobotStore>();
+// Resume and Stop for the shared robot: a control password (Site__ControlPassword) on top of a normal login.
+builder.Services.AddSingleton<ControlGate>();
+builder.Services.AddSingleton<RobotControlService>();
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
 	throw new InvalidOperationException(

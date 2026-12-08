@@ -2,7 +2,7 @@
 
 ESIR is a small desk companion for students. You interact with it by touching, tilting, shaking or picking it up, and it answers with an animated face and LED light. A companion website lets you pick how you feel, and ESIR responds on the robot and on the screen, for example with a guided breathing exercise or cheering messages with hearts.
 
-ESIR is a companion, not a therapist or an emergency service. It does not record conversations, and it stores no personal data or emotion history.
+ESIR is a companion, not a therapist or an emergency service. It does not record conversations and keeps no emotion history. Website accounts store only an email address, a display name and a password hash.
 
 > **Status:** in development (student project, November–December 2026). Features below are planned unless marked as done.
 
@@ -16,6 +16,7 @@ ESIR is a companion, not a therapist or an emergency service. It does not record
 - [Repository structure](#repository-structure)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
+- [Robot control](#robot-control-issue-31)
 - [Robot API](#robot-api)
 - [Firmware](#firmware)
 - [Deployment](#deployment)
@@ -49,7 +50,7 @@ ESIR is a companion, not a therapist or an emergency service. It does not record
 | Bored | Curious eyes and playful lights | Suggests a simple activity |
 
 - Live robot status: online or offline, current activity, last interaction
-- Pause, Resume and Stop controls
+- Password-protected **Resume** and **Stop** for the shared ESIR robot, in the "ESIR Robot Control" section on `/relax` (see [Robot control](#robot-control-issue-31))
 - Public company pages: about ESIR, team and progress
 
 ## Tech stack
@@ -79,7 +80,7 @@ ESIR is a companion, not a therapist or an emergency service. It does not record
 3. The robot runs the matching reaction and reports its status back (received, running, completed, breathing phase).
 4. The website updates live and shows only what the robot has confirmed.
 
-There is no database in the first version: commands and robot status live in memory and nothing personal is stored.
+User accounts (ASP.NET Core Identity) are stored in PostgreSQL. Robot commands, robot status and the robot-control unlock state are not: they live in the web server's memory and are lost when it restarts.
 
 ## Repository structure
 
@@ -87,8 +88,7 @@ Planned layout (folders are added as the project grows):
 
 ```
 src/ESIR.Web/            Blazor Server app + robot API (Minimal API)
-tests/Esir.Tests/        xUnit tests
-tools/RobotSimulator/    console app that behaves like the robot, for testing without hardware
+test/ESIR.Web.Tests/     xUnit tests (with a simulated robot)
 firmware/                PlatformIO project for the Arduino MKR WiFi 1010 + Opla
 cad/                     3D models and print files for the robot body
 docs/                    pitch, API contract, decisions, test checklist
@@ -121,13 +121,7 @@ Then open the URL shown in the terminal (for example `https://localhost:5001`).
 dotnet test
 ```
 
-### Test without the robot
-
-Start the simulator in a second terminal. It polls the local server and acts like the robot:
-
-```bash
-dotnet run --project tools/RobotSimulator
-```
+The tests are in `test/ESIR.Web.Tests/` (xUnit). They use a simulated robot, with no network and no database, so nothing is sent to hardware. There is no separate robot simulator app.
 
 ## Configuration
 
@@ -137,7 +131,7 @@ Settings come from `appsettings.json`, `appsettings.Development.json` (local) or
 | --- | --- | --- | --- |
 | Device ID | `Devices__0__Id` | `esir-01` | The robot that may connect |
 | Device key | `Devices__0__Key` | random 32-character secret | The robot sends this in the `X-Device-Key` header |
-| Control password | `Site__ControlPassword` | team password | Protects the control page |
+| Control password | `Site__ControlPassword` | team password | Unlocks Resume and Stop on `/relax`. Empty or missing = controls stay locked. Never commit it. |
 | Command lifetime | `Commands__TtlSec` | `30` | Seconds before an unanswered command expires |
 | Offline after | `Robot__OfflineAfterSec` | `5` | Seconds without a poll before the robot shows as offline |
 
@@ -167,10 +161,32 @@ User accounts use ASP.NET Core Identity and live in the same PostgreSQL database
 - **No email confirmation:** the site cannot send email yet, so a new account is logged in straight away. Anyone can create an account, and there are no roles. Registering with a used email says so (this is hard to avoid on a sign-up form).
 - **Logout:** removes the cookie in this browser. A copy of the cookie stays valid until it expires or the password is changed.
 - **Display name:** asked for when creating an account (2 to 50 characters after trimming, no control characters, not unique). It is only a label: the email stays the login. The header reads it from a `display_name` claim in the login cookie, so people logged in before it existed see their email until they log in again. Accounts made earlier have no display name yet (My ESIR says "Not set yet"), and there is no way to change it yet. Migration `AddDisplayName` adds one nullable column, `AspNetUsers.DisplayName`.
-- **Not included yet:** password reset by email, roles, and protection of the control page (Issues #31 and #32).
+- **Not included yet:** password reset by email and roles. The control password is described under [Robot control](#robot-control-issue-31).
 - **Cookie keys:** ASP.NET Core Data Protection keeps its keys inside the container by default, so a redeploy may log everyone out. Storing them in the database would need another migration, so it is left as a follow-up.
 
 To try it against a database of its own (never the project database), create an empty PostgreSQL database and point the app at it with a user secret or `ConnectionStrings__Default`. The app creates the tables when it starts.
+
+## Robot control (Issue #31)
+
+There is one shared ESIR project robot. The public `/relax` page has an **ESIR Robot Control** section under the emotion picker. The emotion part stays public; the control part only does **Resume** and **Stop** (there is no Pause).
+
+Sending a command needs all three of these, and the server checks them on every command (hiding the buttons is not the protection):
+
+1. A person logged in with an ESIR account (Identity). Visitors see "sign in to use the controls".
+2. The control password from `Site__ControlPassword`. It is only compared on the server and is never sent to the browser.
+3. A valid unlock. It belongs to that login in one open Relax page (not to the account as a whole), so the same account in a second browser or tab must enter the password again. It lasts 10 minutes and ends with **Lock controls**, closing or reloading the page, logging out, or changing the password (logout and password change end it in every open page of that account).
+
+- **Not configured:** with the password missing or empty, nobody can unlock.
+- **Wrong tries:** 5 wrong passwords lock that person for 5 minutes. There is deliberately no shared lockout, so one person can never block everyone else.
+- **Stop first:** a waiting Stop replaces a waiting Resume. Resume is refused while a Stop has not yet been taken by the robot. A command that the robot does not pick up within 30 seconds expires.
+- **Stop holds feelings:** once the robot reports that it accepted a Stop, the server does not hand out feelings until the robot accepts a Resume. A feeling that was waiting when the Stop was queued or accepted is dropped. If the Stop expires without being accepted, nothing is held. With no Stop, feelings work exactly as before.
+- **Honest status:** the page only says what the robot has reported: queued, received (not yet reported as done), now running, or completed, and "Command expired" if it was not picked up. "Received" is not proof that the robot has finished or moved. The page never says the robot has stopped or resumed.
+- **Old robot software:** Resume and Stop are only sent to a robot that announces `capabilities=control` (see `docs/api.md`). The current firmware does not, so it never gets them. The page then says that the robot software does not support the controls yet.
+- **Setup:** locally, set `Site:ControlPassword` with User Secrets (`dotnet user-secrets set "Site:ControlPassword" "<password>" --project src/ESIR.Web`). With Docker Compose or Dokploy, set `ESIR_CONTROL_PASSWORD` (in `.env` or the Dokploy environment); `compose.yaml` maps it to `Site__ControlPassword`. Never put the password in a tracked file.
+- **Why shared:** this is a demonstration that the website can control the one team robot. There is no user-to-robot ownership or pairing yet. When that exists, Robot Control is planned to move to My ESIR. The `RobotControl` component and `RobotControlService` do not depend on the Relax page, so the move is small.
+- **Limits:** the unlock state and the "stopped" memory are kept in the web server's memory. A restart locks everyone and forgets "stopped", so after a restart of the server or the robot the server's idea can differ from the real robot. A Resume accepted by the robot clears it. An already-open Blazor page keeps the sign-in it started with, so it is not the same as full Identity session revalidation: logout and password change end the unlock, but other changes to an account (for example deleting it or a security-stamp change elsewhere) are not noticed by an open page until it is closed or reloaded. Nothing has been tried on a physical robot; the tests use a simulated robot.
+
+Details for the robot team are in `docs/api.md`.
 
 ## Robot API
 
@@ -188,7 +204,7 @@ Example command:
 { "id": "c-8f2a41", "type": "emotion", "emotion": "stressed" }
 ```
 
-The full contract is in `docs/api.md` (planned).
+Resume and Stop are added in a backward-compatible way. The full contract is in [docs/api.md](docs/api.md).
 
 ## Firmware
 
@@ -222,7 +238,7 @@ Open `http://localhost:5080`.
 
 - Tasks are GitHub Issues, tracked on the GitHub Project board.
 - One branch per issue, for example `12-command-service`.
-- Pull requests reference their issue (`Closes #12`) and get one review before merging into `main`.
+- Pull requests reference their issue (`Closes #12`) and get one review before merging into `develop` (the branch Dokploy deploys).
 - Day-to-day communication happens in Microsoft Teams.
 
 ## Team
