@@ -128,6 +128,12 @@ void drawFace(Face face) {
 			oMouth();
 			roundEye(LEFT_EYE_X, 20); roundEye(RIGHT_EYE_X, 20);
 			break;
+		case Face::Silly:
+			smile();
+			d.fillRoundRect(CX - 2, MOUTH_Y + 6, 24, 30, 10, PINK);   // tongue sticking out
+			roundEye(LEFT_EYE_X, 22);                                 // one big eye...
+			happyEye(RIGHT_EYE_X);                                    // ...and one wink
+			break;
 	}
 }
 
@@ -216,4 +222,14 @@ void drawMessageCard(const char* text) {
 		while (*p == ' ') p++;           // skip the spaces
 	}
 	if (len > 0) centredText(line, y);   // print the last line
+}
+
+void drawCountNumber(int number, const char* caption) {
+	d.fillScreen(BG);
+	d.setTextColor(MINT);
+	d.setTextSize(8);                           // 48 x 64 px per digit
+	int digits = (number >= 10) ? 2 : 1;
+	d.setCursor(CX - digits * 24, 70);          // centre: half of the total width
+	d.print(number);
+	centredText(caption, 160);
 }

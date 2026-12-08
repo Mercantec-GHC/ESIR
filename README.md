@@ -1,10 +1,10 @@
 # ESIR – Emotional Supportive Interactive Robot
 
-ESIR is a small desk companion for students. You interact with it by touching, tilting, shaking or picking it up, and it answers with an animated face and LED light. A companion website lets you pick how you feel, and ESIR responds on the robot and on the screen, for example with a guided breathing exercise or cheering messages with hearts.
+ESIR is a small desk companion for students. You interact with it by touching it, and it answers with an animated face, LED light and short supportive messages. A companion website lets you pick how you feel, and ESIR responds on the robot and on the screen, for example with a guided breathing exercise, a countdown for anger, or a cheerful message.
 
-ESIR is a companion, not a therapist or an emergency service. It does not record conversations, and it stores no personal data or emotion history.
+ESIR is a companion, not a therapist or an emergency service. It does not record conversations, and it stores no emotion history. The website only stores the account details of people who sign up.
 
-> **Status:** in development (student project, November–December 2026). Features below are planned unless marked as done.
+> **Status:** V1 (core) is working end to end: robot, website, API and deployment. Student project, November–December 2026. See [Not done yet](#not-done-yet) for what is still planned.
 
 ---
 
@@ -19,6 +19,7 @@ ESIR is a companion, not a therapist or an emergency service. It does not record
 - [Robot API](#robot-api)
 - [Firmware](#firmware)
 - [Deployment](#deployment)
+- [Not done yet](#not-done-yet)
 - [Way of working](#way-of-working)
 - [Team](#team)
 
@@ -26,41 +27,64 @@ ESIR is a companion, not a therapist or an emergency service. It does not record
 
 ## Features
 
-**On the robot**
+### On the robot
 
-- Animated face on the round display and RGB LED patterns
-- Five touch pads as shortcuts: **Pet**, **Breathe**, **Pause / Resume**, **Cheer me up**, **Stop**
-- Reactions to tilt (eyes follow), a gentle shake (dizzy) and being picked up (surprised)
-- Falls asleep after a few minutes without interaction and wakes on touch or motion
-- Keeps working without Wi-Fi; Stop always works
+Five touch pads. A tap is a short touch; a hold is a touch of one second or more.
 
-**On the website**
-
-- Pick one of six emotions: happy, sad, stressed, angry, tired, bored
-- ESIR responds on both the robot and the website:
-
-| Emotion | Robot | Website |
+| Pad | Name | What it does |
 | --- | --- | --- |
-| Happy | Smile and celebration | Cheering message and hearts |
-| Sad | Gentle eyes and a heart | Reassuring message and hearts |
-| Stressed | Breathing cue with pulsing LEDs | Guided breathing animation in sync with the robot |
-| Angry | Calm face and slow lights | Acknowledges the feeling and offers a pause |
-| Tired | Sleepy eyes and soft light | Suggests a short break with a timer |
-| Bored | Curious eyes and playful lights | Suggests a simple activity |
+| 1 | **Pet** | Tap: happy face and "Hehe!" for 2 seconds. Hold: hearts for 3 seconds |
+| 2 | **Breathe** | Guided breathing: a 3-2-1 countdown, then breathe in, hold, breathe out, rest. The LEDs count down the time left and the mouth grows and shrinks |
+| 3 | **Cheer me up** | A random supportive message on a card with a heart |
+| 4 | Not used yet | Reserved for a future feature |
+| 5 | **Stop** | Cancels whatever the robot is doing and goes back to idle. It is the only pad that works during an exercise |
 
-- Live robot status: online or offline, current activity, last interaction
-- Pause, Resume and Stop controls
-- Public company pages: about ESIR, team and progress
+Other behaviour:
+
+- While idle the robot blinks every few seconds.
+- During breathing and the anger countdown, every pad except Stop is ignored, and feelings sent from the website are ignored too.
+- The robot keeps working without Wi-Fi. Touch never depends on the network.
+
+### Feelings from the website
+
+When someone picks a feeling on the website, the robot does more than pull a face:
+
+| Feeling | What the robot does |
+| --- | --- |
+| **Happy** | Happy face with the caption "Yuubbiii!!!" and a rainbow of LEDs for 5 seconds |
+| **Sad** | Sad face for 2.5 seconds ("I see you"), then a random cheerful message for 6 seconds |
+| **Stressed** | Starts the guided breathing exercise |
+| **Angry** | A short introduction card, then a slow countdown from 10 to 1 while the LEDs fade from red to blue, then a calm face with "Feel better?" |
+| **Tired** | Sleepy face while amber LEDs slowly dim, then the card "It's okay to take 5 min break" |
+| **Bored** | Silly face (a wink and a tongue) with sparkling LEDs for 7 seconds |
+
+### On the website
+
+- Pick one of six feelings: happy, sad, stressed, angry, tired, bored. ESIR answers on screen with its face and a short sentence.
+- See whether the robot is online and how the last feeling is going: waiting for ESIR, got it, responding, done, or did not answer.
+- A Relax page with a breathing animation and two short exercises (5-4-3-2-1 and letting go of tension). These run on the website only.
+- Create an account, log in, change your password and see your profile (My ESIR).
+- Public pages about ESIR, the team and the progress of the project.
+
+| Page | Address |
+| --- | --- |
+| About ESIR | `/` |
+| Relax (feelings and exercises) | `/relax` |
+| Progress | `/progress` |
+| Team | `/team` |
+| My ESIR (needs login) | `/my-esir` |
+| API documentation (Swagger) | `/swagger` |
 
 ## Tech stack
 
 | Part | Technology |
 | --- | --- |
-| Website (frontend) | Blazor Server (Interactive Server render mode) |
-| Backend | ASP.NET Core on .NET 10, Minimal API for the robot endpoints |
+| Website | Blazor Server (interactive server render mode) |
+| Backend | ASP.NET Core on .NET 10, MVC controllers for the robot API |
+| Accounts | ASP.NET Core Identity with PostgreSQL (Entity Framework Core and Npgsql) |
 | Robot hardware | Arduino MKR WiFi 1010 + Arduino Opla (MKR IoT Carrier) |
 | Firmware | Arduino C++ with PlatformIO |
-| Robot ↔ server | HTTPS + JSON, the robot polls the server |
+| Robot and server | HTTP + JSON, the robot polls the server |
 | Body | 3D-printed shell (CAD) |
 | Hosting | Docker Compose on Dokploy behind Cloudflare and Traefik |
 | Planning | GitHub Projects and Issues |
@@ -68,31 +92,39 @@ ESIR is a companion, not a therapist or an emergency service. It does not record
 ## How it works
 
 ```
- Browser  ──SignalR──>  ASP.NET Core (Blazor Server + Minimal API)  <──HTTPS polling──  Arduino robot
-                              │
-                     in-memory services:
-                     command queue, robot status
+ Browser ──SignalR──> ASP.NET Core ──> RobotStore (in memory) <── polls ── Arduino robot
+                           │
+                           └──> PostgreSQL (user accounts only)
 ```
 
-1. A user picks an emotion on the website. The Blazor page calls a C# service, which queues a command for the robot.
-2. The robot asks the server for its next command about once per second.
-3. The robot runs the matching reaction and reports its status back (received, running, completed, breathing phase).
-4. The website updates live and shows only what the robot has confirmed.
+1. Someone picks a feeling on the website. The Blazor page calls `RobotStore` directly (there is no separate request for this) and the feeling becomes the robot's pending command.
+2. The server never contacts the robot. The robot **asks** for its next command once per second (`GET .../commands/next`). The robot sits behind a router, so the server could not reach it anyway.
+3. When a command arrives, the robot shows the reaction at once. Then it reports `running`, and when the reaction really ends it reports `completed`.
+4. The website shows the status of the last command and whether the robot is online. The robot counts as online if it asked for a command in the last 15 seconds.
 
-There is no database in the first version: commands and robot status live in memory and nothing personal is stored.
+Things to know:
+
+- **One command at a time.** A new feeling replaces one that has not been picked up yet. A command that nobody picks up expires after 60 seconds.
+- **In memory.** Commands and robot status are kept in memory and are lost when the app restarts. Only user accounts are stored in the database. Keep a single replica of the app.
+- **The robot never freezes on the network.** The firmware sends a request and keeps working (touch, animations, blinking) while it waits for the answer. A slow or broken connection cannot make the robot deaf to touch.
 
 ## Repository structure
 
-Planned layout (folders are added as the project grows):
-
 ```
-src/ESIR.Web/            Blazor Server app + robot API (Minimal API)
-tests/Esir.Tests/        xUnit tests
-tools/RobotSimulator/    console app that behaves like the robot, for testing without hardware
+src/ESIR.Web/            Blazor Server app, robot API, Identity, EF Core migrations
+  Api/                   robot API (controllers and the device key filter)
+  Components/            pages, shared components and the account pages
+  Services/RobotStore.cs the in-memory command and status service
+  Data/                  database context, entities and migrations
 firmware/                PlatformIO project for the Arduino MKR WiFi 1010 + Opla
-cad/                     3D models and print files for the robot body
-docs/                    pitch, API contract, decisions, test checklist
-Dockerfile               container image (planned)
+  src/                   main.cpp, faces, lights, touch, net and messages
+  include/               config.h (settings) and the secrets file (git-ignored)
+test/                    empty for now, the test project is planned
+docs/                    project pitch
+compose.yaml             production stack: web app + PostgreSQL (used by Dokploy)
+compose.override.yaml    local additions: port 5080 and a development device key
+Dockerfile               container image of the web app
+.env.example             variables to copy into .env
 README.md
 ```
 
@@ -102,44 +134,66 @@ README.md
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - Visual Studio 2026 or VS Code with the C# Dev Kit
+- [Docker](https://www.docker.com/) (the website needs a PostgreSQL database)
 - For the firmware: VS Code with the [PlatformIO](https://platformio.org/) extension
-- Optional: [Docker](https://www.docker.com/) to build and run the container locally
 
-### Run the website locally
+### Run the whole stack with Docker (easiest)
 
 ```bash
 git clone https://github.com/Mercantec-GHC/ESIR.git
 cd ESIR
+cp .env.example .env        # then edit .env and set your own values
+docker compose up --build
+```
+
+Open `http://localhost:5080`. Docker starts the database and the app, creates the tables and publishes port 5080 for the robot.
+
+In `.env`:
+
+| Variable | Purpose |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Password of the database. Required. Use only letters, digits, `-` and `_` |
+| `ESIR_DEVICE_KEY` | The key the robot must send. Without it the local default `dev-key-change-me` is used |
+
+### Run the website from Visual Studio or `dotnet run`
+
+The app refuses to start without a database connection. Start only the database in Docker, then give the app its connection string with a user secret:
+
+```bash
+docker compose up -d db
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=esir;Username=esir;Password=<POSTGRES_PASSWORD from .env>" --project src/ESIR.Web
 dotnet run --project src/ESIR.Web
 ```
 
-Then open the URL shown in the terminal (for example `https://localhost:5001`).
+The app listens on `http://0.0.0.0:5080` and uses the device key `dev-key-change-me` from `appsettings.Development.json`. Migrations run at startup.
 
-### Run the tests
-
-```bash
-dotnet test
-```
-
-### Test without the robot
-
-Start the simulator in a second terminal. It polls the local server and acts like the robot:
+### Try the robot API without the robot
 
 ```bash
-dotnet run --project tools/RobotSimulator
+curl -i -H "X-Device-Key: dev-key-change-me" http://localhost:5080/api/v1/devices/esir-01/commands/next
 ```
+
+`204 No Content` means nothing is waiting. Pick a feeling on `/relax`, run the command again and you get `200` with the command. Use your own key if you set `ESIR_DEVICE_KEY`.
+
+### Connect the real robot
+
+See [Firmware](#firmware). For a robot on your local computer, the Windows firewall must allow incoming connections on port 5080, and the robot and the computer must be on the same network.
+
+### Tests
+
+There is no test project yet. It is planned (see [Not done yet](#not-done-yet)).
 
 ## Configuration
 
-Settings come from `appsettings.json`, `appsettings.Development.json` (local) or environment variables (Docker and Dokploy). Never commit real secrets.
+Settings come from `appsettings.json`, `appsettings.Development.json` (local), user secrets (local) or environment variables (Docker and Dokploy). Never commit real secrets. In environment variables, `:` becomes `__`.
 
-| Setting | Environment variable | Example | Purpose |
-| --- | --- | --- | --- |
-| Device ID | `Devices__0__Id` | `esir-01` | The robot that may connect |
-| Device key | `Devices__0__Key` | random 32-character secret | The robot sends this in the `X-Device-Key` header |
-| Control password | `Site__ControlPassword` | team password | Protects the control page |
-| Command lifetime | `Commands__TtlSec` | `30` | Seconds before an unanswered command expires |
-| Offline after | `Robot__OfflineAfterSec` | `5` | Seconds without a poll before the robot shows as offline |
+| Setting | Environment variable | Purpose |
+| --- | --- | --- |
+| `Devices:0:Id` | `Devices__0__Id` (Compose: `ESIR_DEVICE_ID`, default `esir-01`) | The robot that may connect |
+| `Devices:0:Key` | `Devices__0__Key` (Compose: `ESIR_DEVICE_KEY`) | Secret the robot sends in the `X-Device-Key` header. Requests are rejected while it is empty |
+| `ConnectionStrings:Default` | `ConnectionStrings__Default` (Compose: built from `POSTGRES_PASSWORD`) | PostgreSQL connection. The app does not start without it |
+
+Two values are fixed in `Services/RobotStore.cs`: the robot counts as offline after 15 seconds without a poll, and a command expires after 60 seconds.
 
 ### Accounts and passwords (backend)
 
@@ -174,27 +228,45 @@ To try it against a database of its own (never the project database), create an 
 
 ## Robot API
 
-All robot calls need the header `X-Device-Key`. JSON uses camelCase; enum values are lowercase strings.
+All robot calls need the header `X-Device-Key`. An unknown device id gives `404`, a missing or wrong key gives `401`. JSON uses camelCase and enum values are camelCase strings. The robot API is also listed at `/swagger`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/v1/devices/{deviceId}/commands/next` | The robot gets its next command (`200`) or nothing (`204`) |
-| `POST` | `/api/v1/devices/{deviceId}/status` | The robot reports its state and acknowledges commands |
+| `GET` | `/api/v1/devices/{deviceId}/commands/next` | The robot asks for its next command: `200` with the command or `204` when nothing is waiting. It also counts as the robot's heartbeat |
+| `POST` | `/api/v1/devices/{deviceId}/status` | The robot reports how a command is going: `204` when accepted, `404` if the command id is not the current one |
 | `GET` | `/healthz` | Health check for Docker and Dokploy |
 
-Example command:
+Example command from `commands/next`:
 
 ```json
-{ "id": "c-8f2a41", "type": "emotion", "emotion": "stressed" }
+{
+  "id": "0b0d8c52-6c19-4f6b-8d52-3c1f1f0f9a11",
+  "emotion": "sad",
+  "createdAt": "2026-12-08T09:30:00+00:00",
+  "expiresAt": "2026-12-08T09:31:00+00:00",
+  "status": "pending"
+}
 ```
 
-The full contract is in `docs/api.md` (planned).
+The emotions are `happy`, `sad`, `stressed`, `angry`, `tired` and `bored`.
+
+Example status report:
+
+```json
+{ "commandId": "0b0d8c52-6c19-4f6b-8d52-3c1f1f0f9a11", "status": "running" }
+```
+
+The robot reports `running` as soon as it shows a reaction and `completed` when the reaction ends. A command stays `pending` on the server until the robot reports on it, so the robot remembers the id of the last command it handled and ignores repeats. The newest command always replaces an older one that is still pending, so a report for an old command gets `404`. That is expected.
+
+A written contract with more detail is planned in `docs/api.md`.
 
 ## Firmware
 
 The firmware lives in `firmware/` and is built with PlatformIO.
 
-1. Copy `firmware/include/secrets.example.h` to `firmware/include/secrets.h` and fill in Wi-Fi name, password, server address, device ID and device key. `secrets.h` is git-ignored.
+### Setup
+
+1. Copy `firmware/include/arduino_secrets.example.h` to `firmware/include/arduino_secrets.h` and fill in your values. The file is git-ignored.
 2. Connect the MKR WiFi 1010 with USB.
 3. Build and upload from VS Code (PlatformIO: Upload) or run:
 
@@ -204,25 +276,78 @@ pio run --target upload
 pio device monitor
 ```
 
+The values in `arduino_secrets.h`:
+
+| Value | Local server | Deployed server |
+| --- | --- | --- |
+| `SECRET_SERVER_HOST` | LAN IP of your computer | `esir.mercantec.tech` |
+| `SECRET_SERVER_PORT` | `5080` | `80` |
+| `SECRET_DEVICE_ID` | `esir-01` | `esir-01` |
+| `SECRET_DEVICE_KEY` | same as `ESIR_DEVICE_KEY` of the server | same as `ESIR_DEVICE_KEY` of the server |
+| `SECRET_WIFI_SSID` and `SECRET_WIFI_PASS` | a network the board can join | a network the board can join |
+
+Good to know:
+
+- The MKR WiFi 1010 cannot join WPA2-Enterprise networks (typical for schools). Use a phone hotspot or a home network.
+- The robot talks plain HTTP, so the device key travels unencrypted. HTTPS for the robot is a possible later improvement.
+- Without Wi-Fi the robot retries every 30 seconds and touch keeps working.
+
+### Settings
+
+All timings and tuning values are in `firmware/include/config.h`, for example how long each reaction lasts, the breathing timings, the LED brightness and how often the robot polls (once per second). `BREATHE_CYCLES` is 2 for demos and testing; set it to 5 for normal use.
+
+### Source files
+
+| File | Purpose |
+| --- | --- |
+| `main.cpp` | Modes (idle, reaction, breathing, counting), pad behaviour, reactions to website feelings |
+| `faces.cpp` | Drawing the faces, captions, countdown numbers and message cards |
+| `lights.cpp` | LED colours and effects (sparkle, rainbow, fade, breathing bar, red to blue) |
+| `touch.cpp` | Reads the five pads and turns them into taps and holds, with debouncing |
+| `net.cpp` | Wi-Fi, polling and status reports, without waiting for the network |
+| `messages.cpp` | The list of supportive messages, picked at random without repeating the last one |
+
 ## Deployment
 
-Dokploy deploys `./compose.yaml` from `develop` as a Docker Compose service. Set `ESIR_HOST=esir.mercantec.tech` in the Dokploy environment. Cloudflare serves HTTPS and forwards requests to Traefik, which routes them to `esir-web` on port 8080. Check `https://esir.mercantec.tech/healthz` after deployment.
+The site runs on Dokploy as a **Docker Compose** service (not as a plain Application) that deploys `compose.yaml` from the `develop` branch. Cloudflare serves HTTPS and forwards requests to Traefik, which routes them to `esir-web` on port 8080. Check `https://esir.mercantec.tech/healthz` after a deployment.
 
-Set `ESIR_DEVICE_KEY` in Dokploy when connecting the physical robot. Device requests are rejected while the key is empty. The device ID defaults to `esir-01` and can be set with `ESIR_DEVICE_ID`. Keep a single replica because Blazor Server and the robot command queue use in-memory state.
+Set these in the environment of the Compose service in Dokploy:
 
-Run the container locally with Docker Compose. The local override publishes port 5080 and provides a development-only device key.
+| Variable | Purpose |
+| --- | --- |
+| `ESIR_HOST` | Host name for Traefik, `esir.mercantec.tech` |
+| `POSTGRES_PASSWORD` | Database password |
+| `ESIR_DEVICE_KEY` | Key for the robot. Device requests are rejected while it is empty |
+| `ESIR_DEVICE_ID` | Optional, defaults to `esir-01` |
 
-```bash
-docker compose up --build
-```
+Lessons learned:
 
-Open `http://localhost:5080`.
+- **Use only letters, digits, `-` and `_` in `POSTGRES_PASSWORD`.** A colon or similar character is not handled correctly by the deployment tooling.
+- **`POSTGRES_PASSWORD` only applies when the database volume is first created.** If you change it later, the app can no longer log in. In the terminal of the **db** container run `psql -U esir -d esir -c "ALTER USER esir WITH PASSWORD '$POSTGRES_PASSWORD';"` and deploy again.
+- **A separate Application with the same name will not see these variables.** Environment variables belong to the service that runs the stack.
+- Keep a single replica, because the command queue is in memory.
+
+Running locally with Docker Compose is described in [Getting started](#getting-started).
+
+## Not done yet
+
+Planned, but not built:
+
+- Reactions to tilting, shaking and picking up the robot, and falling asleep after a while without touch
+- A fourth pad function
+- Supportive messages stored in the database, with different messages per feeling (today they come from a list in the firmware)
+- A Stop button on the website, and showing what the robot is doing right now
+- Protection of a control page with a password
+- Breathing on the website in sync with the robot (today the two run separately)
+- A test project, a robot simulator, and the written API contract in `docs/api.md`
+- HTTPS for the robot
+- Later versions: refined gestures, a movable body and voice replies
 
 ## Way of working
 
 - Tasks are GitHub Issues, tracked on the GitHub Project board.
 - One branch per issue, for example `12-command-service`.
-- Pull requests reference their issue (`Closes #12`) and get one review before merging into `main`.
+- Pull requests reference their issue (`Closes #12`) and get one review before merging.
 - Day-to-day communication happens in Microsoft Teams.
 
 ## Team
