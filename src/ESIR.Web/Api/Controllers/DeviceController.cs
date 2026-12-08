@@ -51,9 +51,14 @@ public class DeviceController(RobotStore store) : ControllerBase
 	// GET api/v1/devices/{deviceId}/commands/next
 	[HttpGet("/api/v1/devices/{deviceId}/commands/next")]
 	[RequireDeviceKey]
-	public IActionResult GetNextCommand(string deviceId)
+	// A robot that understands Resume and Stop adds ?capabilities=control. Without it only feelings are sent.
+	public IActionResult GetNextCommand(string deviceId, [FromQuery] string? capabilities = null)
 	{
-		return store.NextForDevice() is { } cmd ? Ok(cmd) : NoContent();
+		var supportsControl = (capabilities ?? "")
+			.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+			.Contains("control", StringComparer.OrdinalIgnoreCase);
+
+		return store.NextForDevice(supportsControl) is { } cmd ? Ok(cmd) : NoContent();
 	}
 
 	// The robot reports a step for a command: accepted, running, completed.
@@ -62,7 +67,13 @@ public class DeviceController(RobotStore store) : ControllerBase
 	[RequireDeviceKey]
 	public IActionResult ReportStatus(string deviceId, [FromBody] StatusReport report)
 	{
-		return store.Report(report.CommandId, report.Status) ? NoContent() : NotFound();
+		return store.Report(report.CommandId, report.Status) switch
+		{
+			ReportResult.Ok => NoContent(),
+			ReportResult.UnknownCommand => NotFound(),
+			ReportResult.InvalidStatus => BadRequest(),
+			_ => Conflict(), // the command already expired or was replaced
+		};
 	}
 }
 

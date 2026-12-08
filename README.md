@@ -16,6 +16,7 @@ ESIR is a companion, not a therapist or an emergency service. It does not record
 - [Repository structure](#repository-structure)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
+- [Robot control](#robot-control-issue-31)
 - [Robot API](#robot-api)
 - [Firmware](#firmware)
 - [Deployment](#deployment)
@@ -62,6 +63,7 @@ When someone picks a feeling on the website, the robot does more than pull a fac
 
 - Pick one of six feelings: happy, sad, stressed, angry, tired, bored. ESIR answers on screen with its face and a short sentence.
 - See whether the robot is online and how the last feeling is going: waiting for ESIR, got it, responding, done, or did not answer.
+- Resume and Stop the shared ESIR robot from the "ESIR Robot Control" section on `/relax`. This needs a login and a control password (see [Robot control](#robot-control-issue-31)).
 - A Relax page with a breathing animation and two short exercises (5-4-3-2-1 and letting go of tension). These run on the website only.
 - Create an account, log in, change your password and see your profile (My ESIR).
 - Public pages about ESIR, the team and the progress of the project.
@@ -104,8 +106,8 @@ When someone picks a feeling on the website, the robot does more than pull a fac
 
 Things to know:
 
-- **One command at a time.** A new feeling replaces one that has not been picked up yet. A command that nobody picks up expires after 60 seconds.
-- **In memory.** Commands and robot status are kept in memory and are lost when the app restarts. Only user accounts are stored in the database. Keep a single replica of the app.
+- **One command at a time.** A new feeling replaces one that has not been picked up yet. A command that nobody picks up expires after 60 seconds. Resume and Stop have their own slot and expire after 30 seconds.
+- **In memory.** Commands, robot status, the robot-control unlock and the "stopped" state are kept in memory and are lost when the app restarts. Only user accounts are stored in the database. Keep a single replica of the app.
 - **The robot never freezes on the network.** The firmware sends a request and keeps working (touch, animations, blinking) while it waits for the answer. A slow or broken connection cannot make the robot deaf to touch.
 
 ## Repository structure
@@ -116,6 +118,7 @@ src/ESIR.Web/            Blazor Server app, robot API, Identity, EF Core migrati
   Components/            pages, shared components and the account pages
   Services/RobotStore.cs the in-memory command and status service
   Data/                  database context, entities and migrations
+test/ESIR.Web.Tests/     xUnit tests (with a simulated robot)
 firmware/                PlatformIO project for the Arduino MKR WiFi 1010 + Opla
   src/                   main.cpp, faces, lights, touch, net and messages
   include/               config.h (settings) and the secrets file (git-ignored)
@@ -181,7 +184,7 @@ See [Firmware](#firmware). For a robot on your local computer, the Windows firew
 
 ### Tests
 
-There is no test project yet. It is planned (see [Not done yet](#not-done-yet)).
+The tests are in `test/ESIR.Web.Tests/` (xUnit). Run them with `dotnet test ESIR.slnx`. They use a simulated robot, with no network and no database, so nothing is sent to hardware.
 
 ## Configuration
 
@@ -191,9 +194,10 @@ Settings come from `appsettings.json`, `appsettings.Development.json` (local), u
 | --- | --- | --- |
 | `Devices:0:Id` | `Devices__0__Id` (Compose: `ESIR_DEVICE_ID`, default `esir-01`) | The robot that may connect |
 | `Devices:0:Key` | `Devices__0__Key` (Compose: `ESIR_DEVICE_KEY`) | Secret the robot sends in the `X-Device-Key` header. Requests are rejected while it is empty |
+| `Site:ControlPassword` | `Site__ControlPassword` (Compose: `ESIR_CONTROL_PASSWORD`) | Unlocks Resume and Stop on `/relax`. Empty or missing keeps the controls locked. Never commit it |
 | `ConnectionStrings:Default` | `ConnectionStrings__Default` (Compose: built from `POSTGRES_PASSWORD`) | PostgreSQL connection. The app does not start without it |
 
-Two values are fixed in `Services/RobotStore.cs`: the robot counts as offline after 15 seconds without a poll, and a command expires after 60 seconds.
+Two values are fixed in `Services/RobotStore.cs`: the robot counts as offline after 15 seconds without a poll, a feeling expires after 60 seconds, and Resume and Stop expire after 30 seconds.
 
 ### Accounts and passwords (backend)
 
@@ -221,10 +225,32 @@ User accounts use ASP.NET Core Identity and live in the same PostgreSQL database
 - **No email confirmation:** the site cannot send email yet, so a new account is logged in straight away. Anyone can create an account, and there are no roles. Registering with a used email says so (this is hard to avoid on a sign-up form).
 - **Logout:** removes the cookie in this browser. A copy of the cookie stays valid until it expires or the password is changed.
 - **Display name:** asked for when creating an account (2 to 50 characters after trimming, no control characters, not unique). It is only a label: the email stays the login. The header reads it from a `display_name` claim in the login cookie, so people logged in before it existed see their email until they log in again. Accounts made earlier have no display name yet (My ESIR says "Not set yet"), and there is no way to change it yet. Migration `AddDisplayName` adds one nullable column, `AspNetUsers.DisplayName`.
-- **Not included yet:** password reset by email, roles, and protection of the control page (Issues #31 and #32).
+- **Not included yet:** password reset by email and roles. The control password is described under [Robot control](#robot-control-issue-31).
 - **Cookie keys:** ASP.NET Core Data Protection keeps its keys inside the container by default, so a redeploy may log everyone out. Storing them in the database would need another migration, so it is left as a follow-up.
 
 To try it against a database of its own (never the project database), create an empty PostgreSQL database and point the app at it with a user secret or `ConnectionStrings__Default`. The app creates the tables when it starts.
+
+## Robot control (Issue #31)
+
+There is one shared ESIR project robot. The public `/relax` page has an **ESIR Robot Control** section under the emotion picker. The emotion part stays public; the control part only does **Resume** and **Stop** (there is no Pause).
+
+Sending a command needs all three of these, and the server checks them on every command (hiding the buttons is not the protection):
+
+1. A person logged in with an ESIR account (Identity). Visitors see "sign in to use the controls".
+2. The control password from `Site__ControlPassword`. It is only compared on the server and is never sent to the browser.
+3. A valid unlock. It belongs to that login in one open Relax page (not to the account as a whole), so the same account in a second browser or tab must enter the password again. It lasts 10 minutes and ends with **Lock controls**, closing or reloading the page, logging out, or changing the password (logout and password change end it in every open page of that account).
+
+- **Not configured:** with the password missing or empty, nobody can unlock.
+- **Wrong tries:** 5 wrong passwords lock that person for 5 minutes. There is deliberately no shared lockout, so one person can never block everyone else.
+- **Stop first:** a waiting Stop replaces a waiting Resume. Resume is refused while a Stop has not yet been taken by the robot. A command that the robot does not pick up within 30 seconds expires.
+- **Stop holds feelings:** once the robot reports that it accepted a Stop, the server does not hand out feelings until the robot accepts a Resume. A feeling that was waiting when the Stop was queued or accepted is dropped. If the Stop expires without being accepted, nothing is held. With no Stop, feelings work exactly as before.
+- **Honest status:** the page only says what the robot has reported: queued, received (not yet reported as done), now running, or completed, and "Command expired" if it was not picked up. "Received" is not proof that the robot has finished or moved. The page never says the robot has stopped or resumed.
+- **Old robot software:** Resume and Stop are only sent to a robot that announces `capabilities=control` (see `docs/api.md`). The current firmware does not, so it never gets them. The page then says that the robot software does not support the controls yet.
+- **Setup:** locally, set `Site:ControlPassword` with User Secrets (`dotnet user-secrets set "Site:ControlPassword" "<password>" --project src/ESIR.Web`). With Docker Compose or Dokploy, set `ESIR_CONTROL_PASSWORD` (in `.env` or the Dokploy environment); `compose.yaml` maps it to `Site__ControlPassword`. Never put the password in a tracked file.
+- **Why shared:** this is a demonstration that the website can control the one team robot. There is no user-to-robot ownership or pairing yet. When that exists, Robot Control is planned to move to My ESIR. The `RobotControl` component and `RobotControlService` do not depend on the Relax page, so the move is small.
+- **Limits:** the unlock state and the "stopped" memory are kept in the web server's memory. A restart locks everyone and forgets "stopped", so after a restart of the server or the robot the server's idea can differ from the real robot. A Resume accepted by the robot clears it. An already-open Blazor page keeps the sign-in it started with, so it is not the same as full Identity session revalidation: logout and password change end the unlock, but other changes to an account (for example deleting it or a security-stamp change elsewhere) are not noticed by an open page until it is closed or reloaded. Nothing has been tried on a physical robot; the tests use a simulated robot.
+
+Details for the robot team are in `docs/api.md`.
 
 ## Robot API
 
@@ -258,7 +284,7 @@ Example status report:
 
 The robot reports `running` as soon as it shows a reaction and `completed` when the reaction ends. A command stays `pending` on the server until the robot reports on it, so the robot remembers the id of the last command it handled and ignores repeats. The newest command always replaces an older one that is still pending, so a report for an old command gets `404`. That is expected.
 
-A written contract with more detail is planned in `docs/api.md`.
+Resume and Stop are added in a backward-compatible way. The written contract, with the JSON for both, is in [docs/api.md](docs/api.md).
 
 ## Firmware
 
@@ -336,10 +362,9 @@ Planned, but not built:
 - Reactions to tilting, shaking and picking up the robot, and falling asleep after a while without touch
 - A fourth pad function
 - Supportive messages stored in the database, with different messages per feeling (today they come from a list in the firmware)
-- A Stop button on the website, and showing what the robot is doing right now
-- Protection of a control page with a password
+- Showing what the robot is doing right now on the website
 - Breathing on the website in sync with the robot (today the two run separately)
-- A test project, a robot simulator, and the written API contract in `docs/api.md`
+- A robot simulator
 - HTTPS for the robot
 - Later versions: refined gestures, a movable body and voice replies
 

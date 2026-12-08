@@ -4,6 +4,7 @@ services:
     environment:
       Devices__0__Id: ${ESIR_DEVICE_ID:-esir-01}
       Devices__0__Key: ${ESIR_DEVICE_KEY:-}
+      Site__ControlPassword: ${ESIR_CONTROL_PASSWORD:-}
       ConnectionStrings__Default: Host=db;Port=5432;Database=esir;Username=esir;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     depends_on:
       db:

@@ -1,5 +1,6 @@
 using ESIR.Web.Data.Entities;
 using ESIR.Web.Models;
+using ESIR.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 
@@ -9,6 +10,7 @@ public partial class ChangePassword
 {
 	[Inject] private UserManager<ApplicationUser> UserManager { get; set; } = default!;
 	[Inject] private SignInManager<ApplicationUser> SignInManager { get; set; } = default!;
+	[Inject] private RobotControlService RobotControl { get; set; } = default!;
 
 	[CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
@@ -35,6 +37,9 @@ public partial class ChangePassword
 			errors = result.Errors.Select(e => e.Description).ToList();
 			return;
 		}
+
+		// A new password ends the robot control unlock in every session of this person.
+		RobotControl.LockAll(HttpContext.User);
 
 		// Identity renews the security stamp, which would end every login. This renews the cookie of this browser only.
 		await SignInManager.RefreshSignInAsync(user);

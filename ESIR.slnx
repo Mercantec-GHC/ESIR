@@ -16,5 +16,6 @@
   </Folder>
   <Folder Name="/test/">
     <File Path="test/.gitkeep" />
+    <Project Path="test/ESIR.Web.Tests/ESIR.Web.Tests.csproj" />
   </Folder>
 </Solution>
