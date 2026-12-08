@@ -35,4 +35,27 @@ public class BreathingExerciseTests : BunitContext
         cut.FindAll("button").Single(button => button.TextContent.Contains("Box breathing"))
         .GetAttribute("aria-pressed"));
     }
+
+    [Fact]
+    // Function in BreathingExercise.razor.cs Stop()
+    public void StopCancelsRunningExercise() 
+    {
+        // Render the breathing exercise so the test can interact with it.
+        var cut = Render<BreathingExercise>();
+        
+        // Start the exercise so the Stop button appears.
+        cut.FindAll("button").Single(button => button.TextContent.Trim() == "Start").Click();
+
+        // Wait until the exercise is running and the Stop button appears.
+        cut.WaitForAssertion(() => 
+        Assert.Contains(cut.FindAll("button"), button => 
+        button.TextContent.Trim() == "Stop"));
+
+        // Click Stop to cancel the running exercise.
+        cut.FindAll("button").Single(button => button.TextContent.Trim() == "Stop").Click();
+        
+        // Check that the component shows the stopped message.
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".breath-text"),
+        button => button.TextContent.Contains("Stopped. Start again whenever you like.")));
+    }
 }
