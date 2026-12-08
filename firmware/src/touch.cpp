@@ -7,6 +7,7 @@ namespace {
 	bool wasDown[PAD_COUNT] = {};
 	bool holdSent[PAD_COUNT] = {};
 	unsigned long downSince[PAD_COUNT] = {};
+	unsigned long lastSeenDown[PAD_COUNT] = {};
 
 	bool isDown(int pad) {
 		switch (pad) {
@@ -25,7 +26,10 @@ TouchEvent touchPoll() {
 	unsigned long now = millis();
 
 	for (int pad = 0; pad < PAD_COUNT; pad++) {
-		bool down = isDown(pad);
+		bool raw = isDown(pad);
+		if (raw) lastSeenDown[pad] = now;
+		// flicker filter: stay "down" until the pad has really been up for a while
+		bool down = raw || (wasDown[pad] && now - lastSeenDown[pad] < RELEASE_DEBOUNCE_MS);
 		TouchEvent event{TouchKind::None, -1};
 
 		if (down && !wasDown[pad]) {                       // finger just landed
@@ -36,7 +40,8 @@ TouchEvent touchPoll() {
 			holdSent[pad] = true;                          // held long enough
 			event = {TouchKind::Hold, pad};
 		} else if (!down && wasDown[pad] && !holdSent[pad]) {
-			event = {TouchKind::Tap, pad};                 // released before hold time
+			if (lastSeenDown[pad] - downSince[pad] >= MIN_TAP_MS)   // ignore tiny blips
+				event = {TouchKind::Tap, pad};             // released before hold time
 		}
 
 		wasDown[pad] = down;

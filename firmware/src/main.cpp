@@ -44,6 +44,7 @@ void updateBlink() {
 
 void goIdle() {
 	mode = Mode::Idle;
+	netReport("completed");   // tell the website the reaction is over
 	drawFace(Face::Neutral);
 	lightsOff();
 	eyesClosed = false;
@@ -200,5 +201,5 @@ void loop() {
 	if (mode == Mode::Breathing) updateBreathing();   
 	updateBlink();
 
-	// handleEmotion(netPoll());                          
+	handleEmotion(netPoll());                          
 }
