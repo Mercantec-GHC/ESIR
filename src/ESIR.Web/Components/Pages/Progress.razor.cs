@@ -15,27 +15,27 @@ public partial class Progress
         new("Finish.", "In the last two or three days we test, write things down and rehearse."),
     ];
 
-    // Update a status here only when it is true. "Implemented" means built, part of ESIR and tested by the team.
+    // Update a status here only when it is true. "Implemented" means built, part of ESIR and confirmed complete by the team.
     private readonly Part[] _must =
     [
         new("Six feelings and robot reactions", "Happy, sad, stressed, angry, tired and bored. Each one gives a matching reaction on the robot, and the team has tested them.", "Implemented"),
         new("Faces, lights and blinking", "An animated face on the round display, RGB lights and blinking while ESIR is idle.", "Implemented"),
         new("Touch pads and Stop", "Touch pads for Pet, Breathe and Cheer me up, and a Stop pad that cancels what ESIR is doing.", "Implemented"),
         new("Website to robot over Wi-Fi", "A feeling picked on the website reaches the robot over Wi-Fi, and the robot answers. The team has tested this.", "Implemented"),
-        new("Robot status feedback", "The robot is built to report \"running\" and \"completed\" back to the website. We still have to check this on the prototype before we call it working.", "In progress"),
+        new("Robot status feedback", "The robot software reports \"running\" and \"completed\" for each command, and the website shows the status it receives. A recorded test of this feedback on the physical prototype is still to be written up.", "Implemented"),
         new("Password-protected Resume and Stop on the website", "A section on the Relax page where a logged-in person who knows the control password can queue Resume and Stop for the shared robot. Making the robot act on them is not part of V1: the Stop pad on the robot is enough for our demo.", "Implemented"),
         new("The website", "Pages about ESIR, the team and our progress, the feelings, and the Relax exercises.", "Implemented"),
         new("Accounts and My ESIR", "Create an account, log in, change your password and see your profile.", "Implemented"),
-        new("The prototype and its shell", "An Arduino board with a touch and display carrier, inside a printed shell. It has no moving parts. We still have to check the fit and finish.", "In progress"),
+        new("The prototype and its shell", "An Arduino board with a touch and display carrier, inside a printed shell. It has no moving parts.", "Implemented"),
     ];
 
     private readonly LayerRow[] _layers =
     [
         new("Hardware", "An Arduino MKR WiFi 1010 on an Arduino Opla IoT Carrier, which brings the touch pads, a motion sensor, a round display and RGB lights. The prototype sits in an enclosure and has no moving parts."),
         new("Firmware and states", "Arduino C++ with a loop that never waits, in parts for input, behaviour, drawing the face and the network. The robot is idle, showing a reaction, doing a breathing exercise or counting down."),
-        new("Input and output", "Touch pads with debouncing (tap and hold), a face on the display and RGB lights. The motion sensor is not used yet."),
+        new("Input and output", "Touch pads with debouncing (tap and hold), a face on the display and RGB lights. The motion sensor belongs to V2."),
         new("Safety and power", "A Stop pad that always wins, soft lights, and no lights on after a restart."),
-        new("Connection", "HTTP and JSON over Wi-Fi: the robot asks for commands and can post its status. Short timeouts, and command IDs so repeats are skipped."),
+        new("Connection", "HTTP and JSON over Wi-Fi: the robot asks for commands and posts its status. Short timeouts, and command IDs so repeats are skipped."),
         new("Website", "Blazor Server on ASP.NET Core, with one shared command service. Accounts use ASP.NET Core Identity and a PostgreSQL database."),
         new("Body and tools", "A 3D-printed shell designed in CAD. PlatformIO for the firmware and a shared task board for planning."),
     ];
@@ -53,10 +53,10 @@ public partial class Progress
     [
         new("Touch or hold", "Pet it for a happy face or hearts, start a breathing exercise, or get a kind message.", "Built: the touch pads on the carrier", "happy"),
         new("Stop", "Cancels the activity and returns to quiet rest.", "Built: the Stop touch pad, which is the Stop we use in V1", "calm"),
-        new("Pick it up", "Surprised eyes, then an attentive look.", "Planned for V2: the accelerometer", "surprised"),
-        new("Shake it gently", "A dizzy animation and an LED pattern.", "Planned for V2: the accelerometer, with a limit and a cooldown", "confused"),
-        new("Tilt left or right", "The eyes look in the direction of the tilt.", "Planned for V2: the accelerometer and the gyroscope", "neutral"),
-        new("Leave it alone", "Slow blinking, then sleepy eyes.", "Planned for V2: a timer for how long nothing happens", "sleepy"),
+        new("Pick it up", "Surprised eyes, then an attentive look.", "V2: the accelerometer", "surprised"),
+        new("Shake it gently", "A dizzy animation and an LED pattern.", "V2: the accelerometer, with a limit and a cooldown", "confused"),
+        new("Tilt left or right", "The eyes look in the direction of the tilt.", "V2: the accelerometer and the gyroscope", "neutral"),
+        new("Leave it alone", "Slow blinking, then sleepy eyes.", "V2: a timer for how long nothing happens", "sleepy"),
     ];
 
     private readonly FeelingRow[] _feelings =

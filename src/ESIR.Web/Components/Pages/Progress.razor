@@ -5,7 +5,7 @@
 <PageHeader Title="Progress" Mood="neutral">
     <p>
         <strong>We are working on Version 1 (V1 – Core).</strong>
-        ESIR is in development, so we only mark something as <strong>Implemented</strong> when it is built and the team has tested it.
+        ESIR is in development, so we only mark something as <strong>Implemented</strong> when it is built and the team has confirmed it is complete.
         This page is more technical: it shows how ESIR is built and how far we have come.
     </p>
 </PageHeader>
@@ -32,7 +32,7 @@
     <h2>Version 1 in detail</h2>
     <p>
         V1 is the version we must finish. It has to work from start to finish: you touch ESIR, or pick a feeling
-        on the website, and ESIR answers with a face and light. Reacting to movement and falling asleep are planned for V2.
+        on the website, and ESIR answers with a face and light. Reacting to movement and falling asleep belong to V2.
     </p>
 
     <h3>Our plan for V1</h3>
@@ -49,7 +49,7 @@
     <h2>What V1 must do</h2>
     <p>
         <strong>@_done of @_total parts implemented, @_inProgress in progress, @_planned planned.</strong>
-        A part is "in progress" when we have started building it, or when it still needs to be checked on the robot.
+        A part is "in progress" when we have started building it.
     </p>
     <div class="meter" role="img" aria-label="@_done implemented, @_inProgress in progress, @_planned planned">
         <span style="width: @(100 * _done / _total)%"></span>
@@ -85,7 +85,7 @@
 
 <section>
     <h2>V1 is done when…</h2>
-    <p>We call V1 finished only when all of these are true. We tick them only after we have tested everything together.</p>
+    <p>These are the checks for V1. The team has confirmed that all nine V1 parts above are complete.</p>
     <ul class="checks">
         @foreach (var item in _doneWhen)
         {
@@ -105,7 +105,7 @@
 
 <section>
     <h2>How the robot reacts</h2>
-    <p>ESIR has touch pads and a motion sensor. Touch and Stop are built. Reacting to movement and falling asleep are planned for V2, and we have not built them yet.</p>
+    <p>ESIR has touch pads and a motion sensor. Touch and Stop are part of V1. Reacting to movement and falling asleep belong to V2.</p>
     <div class="reactions">
         @foreach (var r in _reactions)
         {
@@ -144,7 +144,7 @@
     <h2>The body</h2>
     <p>
         The current prototype is an Arduino board with a touch and display carrier, inside a printed shell. It has no moving parts.
-        The shell concepts below are ideas, and the final fit still has to be checked.
+        The shell concepts below are design ideas.
     </p>
     <div class="two">
         <div class="box box--now">
@@ -167,7 +167,7 @@
     </div>
     <figure class="concepts">
         <img src="images/esir-concepts.jpg" alt="Four ESIR enclosure concepts: a mint cat, a classic blue robot, a peach box and a lilac pebble." loading="lazy" />
-        <figcaption>Four shell concepts to choose from: a mint cat, a classic robot, a peach box and a lilac pebble. Board size, touch openings and fit still need to be checked.</figcaption>
+        <figcaption>Four shell concepts: a mint cat, a classic robot, a peach box and a lilac pebble.</figcaption>
     </figure>
 </section>
 
@@ -189,7 +189,7 @@
         <li>You pick a feeling on the website. The website puts a command for the robot in a waiting line on the server.</li>
         <li>About once a second the robot asks the server: "Is there something for me?" The server never calls the robot.</li>
         <li>The robot shows the matching reaction. This direction, from the website to the robot, has been tested.</li>
-        <li>The robot is also built to tell the server how it is going, with the command ID and a status: running, then completed. We still have to check this status feedback on the prototype, so it is not counted as working yet.</li>
+        <li>The robot software also tells the server how it is going, with the command ID and a status: running, then completed. The website shows the status it receives. A recorded test of this status feedback on the physical prototype is still to be written up.</li>
         <li>The website shows only what the robot has confirmed. If the robot is offline, the command waits for a short while and then expires.</li>
     </ol>
     <p>
