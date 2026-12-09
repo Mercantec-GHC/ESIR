@@ -12,6 +12,7 @@ namespace {
 	constexpr uint16_t MINT  = rgb565(126, 217, 200);
 	constexpr uint16_t PINK  = rgb565(240, 150, 170);
 	constexpr uint16_t WHITE = rgb565(255, 255, 255);
+	constexpr uint16_t GOLD  = rgb565(255, 205, 70);
 
 	constexpr int CX = 120;        // centre of the display
 	constexpr int EYE_Y = 100;
@@ -36,6 +37,12 @@ namespace {
 	}
 	void roundEye(int x, int r) {
 		d.fillCircle(x, EYE_Y, r, MINT);
+	}
+	void dizzyEye(int x) {                        // a swirl: rings inside rings
+		d.fillCircle(x, EYE_Y, 22, MINT);
+		d.fillCircle(x, EYE_Y, 16, BG);
+		d.fillCircle(x, EYE_Y, 10, MINT);
+		d.fillCircle(x, EYE_Y, 4, BG);
 	}
 	void heart(int x, int y, int r, uint16_t colour) {
 		d.fillCircle(x - r, y, r, colour);
@@ -64,8 +71,8 @@ namespace {
 		d.fillCircle(CX + 70, 135, 10, PINK);
 	}
 
-	void centredText(const char* text, int y) {   // white, size 2, centred on the display
-		d.setTextColor(WHITE);
+	void centredText(const char* text, int y, uint16_t colour = WHITE) {   // size 2, centred on the display
+		d.setTextColor(colour);
 		d.setTextSize(2);                         // 12 px per character
 		d.setCursor(CX - int(strlen(text)) * 6, y);   // half the text width = 6 px per character
 		d.print(text);
@@ -127,6 +134,14 @@ void drawFace(Face face) {
 		case Face::Surprised:
 			oMouth();
 			roundEye(LEFT_EYE_X, 20); roundEye(RIGHT_EYE_X, 20);
+			break;
+		case Face::Sleep:
+			flatMouth(20);
+			relaxedEye(LEFT_EYE_X); relaxedEye(RIGHT_EYE_X);          // closed eyes
+			break;
+		case Face::Dizzy:
+			oMouth();
+			dizzyEye(LEFT_EYE_X); dizzyEye(RIGHT_EYE_X);
 			break;
 		case Face::Silly:
 			smile();
@@ -194,9 +209,15 @@ void drawCountdown(int number) {
 	centredText("to breathe in", 187);
 }
 
-void drawMessageCard(const char* text) {
+static void drawCard(const char* text, bool compliment) {
 	d.fillScreen(BG);
-	heart(CX, 40, 10, PINK);
+	uint16_t textColour = compliment ? GOLD : WHITE;
+	if (compliment) {                    // a six-pointed star: two triangles
+		d.fillTriangle(CX, 20, CX - 19, 52, CX + 19, 52, GOLD);
+		d.fillTriangle(CX, 60, CX - 19, 28, CX + 19, 28, GOLD);
+	} else {
+		heart(CX, 40, 10, PINK);
+	}
 
 	char line[14] = "";                  // 13 characters + the end marker
 	int len = 0;                         // characters on the current line
@@ -210,7 +231,7 @@ void drawMessageCard(const char* text) {
 
 		int needed = (len == 0) ? wordLen : len + 1 + wordLen;   // +1 for the space
 		if (needed > 13 && len > 0) {    // word doesn't fit: print this line, start a new one
-			centredText(line, y);
+			centredText(line, y, textColour);
 			y += 26;
 			len = 0;
 		}
@@ -221,8 +242,11 @@ void drawMessageCard(const char* text) {
 		p = end;
 		while (*p == ' ') p++;           // skip the spaces
 	}
-	if (len > 0) centredText(line, y);   // print the last line
+	if (len > 0) centredText(line, y, textColour);   // print the last line
 }
+
+void drawMessageCard(const char* text) { drawCard(text, false); }
+void drawComplimentCard(const char* text) { drawCard(text, true); }
 
 void drawCountNumber(int number, const char* caption) {
 	d.fillScreen(BG);
@@ -232,4 +256,18 @@ void drawCountNumber(int number, const char* caption) {
 	d.setCursor(CX - digits * 24, 70);          // centre: half of the total width
 	d.print(number);
 	centredText(caption, 160);
+}
+
+void drawSleepZ(int stage) {
+	d.fillRect(160, 28, 52, 66, BG);                // clear the corner where the z's float
+	const int xs[3]    = { 166, 178, 188 };         // each one a little higher and to the right
+	const int ys[3]    = { 78, 56, 32 };
+	const int sizes[3] = { 2, 3, 3 };
+	const uint16_t cols[3] = { rgb565(60, 100, 95), rgb565(85, 140, 130), rgb565(110, 175, 165) };   // dim mint
+	for (int i = 0; i < stage && i < 3; i++) {
+		d.setTextColor(cols[i]);
+		d.setTextSize(sizes[i]);
+		d.setCursor(xs[i], ys[i]);
+		d.print(i == 0 ? "z" : "Z");
+	}
 }

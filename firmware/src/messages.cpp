@@ -25,3 +25,28 @@ const char* messagePick() {
 	lastIndex = i;
 	return CHEERS[i];
 }
+
+namespace {
+	// Max 39 characters each (3 lines of 13).
+	const char* const COMPLIMENTS[] = {
+		"You are awesome!",
+		"You have a great smile",
+		"You are smarter than you think",
+		"You make people feel good",
+		"Your effort really shows",
+		"You are brave and kind",
+		"The world needs you",
+		"You are good at this!",
+		"You shine bright today",
+		"I like spending time with you",
+	};
+	constexpr int COMPLIMENT_COUNT = sizeof(COMPLIMENTS) / sizeof(COMPLIMENTS[0]);
+	int lastCompliment = -1;
+}
+
+const char* complimentPick() {
+	int i;
+	do { i = random(COMPLIMENT_COUNT); } while (i == lastCompliment && COMPLIMENT_COUNT > 1);
+	lastCompliment = i;
+	return COMPLIMENTS[i];
+}
