@@ -53,10 +53,10 @@ Motion motionPoll() {
 		if (dev > peakDev) peakDev = dev;
 		if (now - lastDebugAt >= 100) {
 			lastDebugAt = now;
-			if (peakDev > 0.05f) {
-				Serial.print("motion peak: ");
-				Serial.println(peakDev, 2);
-			}
+			// if (peakDev > 0.05f) {
+			// 	Serial.print("motion peak: ");
+			// 	Serial.println(peakDev, 2);
+			// }
 			peakDev = 0;
 		}
 	}

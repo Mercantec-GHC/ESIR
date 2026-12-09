@@ -47,7 +47,7 @@ constexpr unsigned long SLEEP_Z_STEP_MS = 900;     // time between the z, Z, Z a
 constexpr unsigned long WAKE_MS         = 2000;    // how long the "good morning" reaction shows
 
 // Motion (the accelerometer reads in g, 1.0 g = gravity). Tune these on the real robot.
-constexpr bool  MOTION_DEBUG = true;               // true: print movement values in the Serial Monitor
+constexpr bool  MOTION_DEBUG = false;               // true: print movement values in the Serial Monitor
 constexpr float PICKUP_DEV_G = 0.25f;               // movement above this counts towards "being lifted"
 constexpr int   PICKUP_SAMPLES = 25;                // ...it must add up to this many readings (about 0.25-0.5 s of lifting)
 constexpr unsigned long PICKUP_STILL_MS = 1000;     // must be still this long before the next pick-up counts
@@ -67,3 +67,4 @@ constexpr uint8_t LED_BRIGHTNESS = 40;         // 0-255; keep it soft for the ey
 constexpr unsigned long POLL_EVERY_MS  = 1000;
 constexpr unsigned long WIFI_RETRY_MS  = 30000;  // try Wi-Fi again every 30 s when offline
 constexpr uint32_t HTTP_TIMEOUT_MS     = 2000;
+constexpr uint32_t BODY_WAIT_MS        = 2000;   // how long to wait for the body of a command after its headers arrived

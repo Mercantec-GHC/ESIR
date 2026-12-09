@@ -37,8 +37,8 @@ namespace {
 		Serial.println("Connecting to Wi-Fi...");
 		WiFi.begin(SECRET_WIFI_SSID, SECRET_WIFI_PASS);   // blocks a few seconds
 		if (WiFi.status() == WL_CONNECTED) {
-			Serial.print("Wi-Fi connected, IP ");
-			Serial.println(WiFi.localIP());
+			Serial.print("Wi-Fi connected, IP ***.**.**.*");
+			// Serial.println(WiFi.localIP());
 		} else {
 			Serial.println("No Wi-Fi yet. Touch still works; retrying later.");
 		}
@@ -109,7 +109,6 @@ namespace {
 		}
 
 		if (code == 204) {                       // nothing waiting
-			Serial.print("answer in ms: "); Serial.println(millis() - reqSentAt);
 			finish(false);
 			return "";
 		}
@@ -123,7 +122,7 @@ namespace {
 		int a = body.indexOf('{'), b = body.lastIndexOf('}');
 		JsonDocument doc;
 		if (a < 0 || b < a || deserializeJson(doc, body.substring(a, b + 1))) {
-			if (millis() - reqSentAt > HTTP_TIMEOUT_MS) giveUp("bad body");
+			if (millis() - reqSentAt > BODY_WAIT_MS) giveUp("bad body");
 			return "";                           // body may still be arriving
 		}
 		finish(true);                            // leftover bytes: start clean next time

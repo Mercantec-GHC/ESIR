@@ -267,7 +267,7 @@ void handleTouch(const TouchEvent& e) {
 		case 1:   // Breathe
 			if (e.kind == TouchKind::Tap) startBreathing();
 			break;
-				case 2:   // Cheer me up
+		case 2:   // Cheer me up
 			if (e.kind == TouchKind::Tap && calmMoment) showMessage(messagePick(), CHEER_MS);
 			break;
 		case 3:   // Goodnight: go to sleep right away
@@ -335,7 +335,7 @@ void setup() {
 	Serial.begin(SERIAL_BAUD);
 	while (!Serial && millis() < 3000) {}   // wait up to 3 s for the Serial Monitor
 
-	carrier.withCase();   // turn on when the board sits inside the 3D-printed case
+	carrier.noCase();   // turn on when the board sits inside the 3D-printed case
 	if (!carrier.begin()) {
 		Serial.println("Opla carrier not found. Check that the board is seated properly.");
 		while (true) {}
