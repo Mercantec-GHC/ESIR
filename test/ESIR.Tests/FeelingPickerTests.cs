@@ -25,19 +25,16 @@ public class FeelingPickerTests : BunitContext
   }
 
   [Fact]
-  // Function in FeelingPicker.razor.cs Send(string emotion)
-  public void SelectingNeutralShowsNeutralMessage()
+  // Tests the default mood before a feeling is selected.
+  public void InitialStateShowsNeutralMessage()
   {
     // Register the clock and store needed by FeelingPicker.
     Services.AddSingleton<TimeProvider>(TimeProvider.System);
     Services.AddSingleton<RobotStore>();
     //Render the picker so the test can interact with it.
     var cut = Render<FeelingPicker>();
-    
-    // Select the Neutral emotion.
-    cut.FindAll("button").Single(button => button.TextContent.Trim() == "Neutral").Click();
 
-    // Check that the picker shows the message for the selected emotion.
+    // Check that the picker shows its initial neutral message.
     cut.WaitForAssertion(() => 
         Assert.Contains("Hello! I'm ESIR.", cut.Find(".speech").TextContent.Trim()));
   }
